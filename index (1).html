@@ -1,0 +1,3951 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+  
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jogo da Velha de Destruição</title>
+  <meta name="description" content="Variante estratégica do Jogo da Velha Supremo com guardiões, habilidades secretas, modo local e multiplayer online via PeerJS.">
+  <meta property="og:title" content="Jogo da Velha de Destruição">
+  <meta property="og:description" content="Jogo da Velha Supremo com Protetor, Destruidor, Devastador e Lucker. Jogue localmente ou online.">
+  <meta property="og:type" content="website">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&amp;family=Outfit:wght@600;700;800&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-canvas: #0d1015;
+      --bg-surface: #151a22;
+      --bg-elevated: #1c222d;
+      --bg-board: #121720;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+
+      --x-color: #f43f5e;
+      --x-bg: rgba(244, 63, 94, 0.12);
+      --x-border: rgba(244, 63, 94, 0.45);
+
+      --o-color: #38bdf8;
+      --o-bg: rgba(56, 189, 248, 0.12);
+      --o-border: rgba(56, 189, 248, 0.45);
+
+      --accent-amber: #f59e0b;
+      --accent-amber-bg: rgba(245, 158, 11, 0.13);
+      --accent-emerald: #10b981;
+      --accent-emerald-bg: rgba(16, 185, 129, 0.13);
+      --accent-danger: #ef4444;
+      --flood-bg: rgba(14, 165, 233, 0.16);
+      --flood-border: rgba(56, 189, 248, 0.55);
+
+      --font-display: 'Outfit', system-ui, -apple-system, sans-serif;
+      --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      font-size: 15px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(244, 63, 94, 0.06), transparent 36%),
+        radial-gradient(circle at 82% 85%, rgba(56, 189, 248, 0.06), transparent 38%),
+        linear-gradient(rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+      transition: transform 140ms var(--ease-out), background-color 140ms var(--ease-out), border-color 140ms var(--ease-out), opacity 140ms var(--ease-out);
+    }
+
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--accent-amber);
+      outline-offset: 2px;
+    }
+
+    button:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
+
+    .tabular {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    #app {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ---------- Top Utility Bar (Title & Game) ---------- */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 24px;
+      border-bottom: 1px solid var(--border-subtle);
+      background: rgba(13, 16, 21, 0.92);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 8px 16px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-sm {
+      min-height: 36px;
+      padding: 6px 12px;
+      font-size: 13px;
+    }
+
+    .btn-primary {
+      background: var(--accent-amber);
+      color: #0b0e13;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: #fbbf24;
+      transform: translateY(-1px);
+    }
+
+    .btn-secondary {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: #242c3a;
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.16);
+      border: 1px solid rgba(239, 68, 68, 0.4);
+      color: #fca5a5;
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: rgba(239, 68, 68, 0.25);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--text-primary);
+      border-color: var(--border-strong);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    /* ---------- Title / Menu View ---------- */
+    .menu-shell {
+      flex: 1;
+      max-width: 1180px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 32px 24px 48px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+
+    .hero-block {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 28px;
+      align-items: center;
+    }
+
+    .hero-copy h1 {
+      font-family: var(--font-display);
+      font-size: clamp(2rem, 3.8vw, 3.1rem);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      text-wrap: balance;
+      margin-bottom: 12px;
+    }
+
+    .hero-copy p {
+      color: var(--text-secondary);
+      font-size: 16px;
+      max-width: 58ch;
+      margin-bottom: 20px;
+    }
+
+    .hero-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .hero-visual {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .mode-tabs {
+      display: inline-flex;
+      gap: 6px;
+      padding: 5px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      width: fit-content;
+    }
+
+    .mode-tab {
+      min-height: 40px;
+      padding: 8px 18px;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .mode-tab.active {
+      background: var(--bg-elevated);
+      color: var(--text-primary);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    .setup-panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .guardian-columns {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    .player-setup-col h2 {
+      font-family: var(--font-display);
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mark-dot {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .mark-dot.x { background: var(--x-bg); color: var(--x-color); border: 1px solid var(--x-border); }
+    .mark-dot.o { background: var(--o-bg); color: var(--o-color); border: 1px solid var(--o-border); }
+
+    .guardian-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .guardian-card {
+      text-align: left;
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .guardian-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+
+    .guardian-card.selected-x {
+      border-color: var(--x-color);
+      background: rgba(244, 63, 94, 0.09);
+    }
+
+    .guardian-card.selected-o {
+      border-color: var(--o-color);
+      background: rgba(56, 189, 248, 0.09);
+    }
+
+    .guardian-card-head {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+    }
+
+    .guardian-name {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .guardian-focus {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .guardian-skills-mini {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+      margin-top: 2px;
+    }
+
+    .online-box {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .online-panel {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .online-panel h3 {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .online-panel p {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .text-input {
+      flex: 1;
+      min-height: 42px;
+      padding: 8px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--text-primary);
+    }
+
+    .room-code-display {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      background: var(--bg-canvas);
+      border: 1px dashed var(--accent-amber);
+      border-radius: var(--radius-md);
+    }
+
+    .room-code-value {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--accent-amber);
+    }
+
+    .setup-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-top: 8px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    /* ---------- Main Game Shell ---------- */
+    .game-shell {
+      flex: 1;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 16px 20px 24px;
+      display: grid;
+      grid-template-columns: 310px minmax(0, 1fr) 330px;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .side-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+    }
+
+    .panel-title {
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Scorecards */
+    .player-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .player-card {
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .player-card.active-x {
+      border-color: var(--x-color);
+      box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.25);
+    }
+
+    .player-card.active-o {
+      border-color: var(--o-color);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25);
+    }
+
+    .player-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .player-identity {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .player-pts {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent-amber);
+    }
+
+    .player-subline {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    /* Ability Dock */
+    .abilities-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ability-btn {
+      width: 100%;
+      text-align: left;
+      padding: 11px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+    }
+
+    .ability-btn:hover:not(:disabled) {
+      border-color: var(--accent-amber);
+      background: #222936;
+    }
+
+    .ability-btn.selected {
+      border-color: var(--accent-amber);
+      background: var(--accent-amber-bg);
+    }
+
+    .ability-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .ability-title {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--text-primary);
+    }
+
+    .ability-cost {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-amber);
+      white-space: nowrap;
+    }
+
+    .ability-desc {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.4;
+    }
+
+    .ability-reason {
+      font-size: 11px;
+      color: #fca5a5;
+      margin-top: 2px;
+    }
+
+    /* Secret Arsenal Box */
+    .secret-box {
+      background: rgba(16, 185, 129, 0.06);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 13px;
+    }
+
+    .secret-box-title {
+      font-weight: 700;
+      color: #6ee7b7;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .secret-item {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    /* Center Stage: Turn Banner + 3x3 Ultimate Board */
+    .board-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .turn-banner {
+      width: 100%;
+      max-width: 640px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .turn-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .turn-main {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .turn-hint {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .action-mode-bar {
+      width: 100%;
+      max-width: 640px;
+      background: var(--accent-amber-bg);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 13px;
+    }
+
+    .macro-grid {
+      width: 100%;
+      max-width: 640px;
+      aspect-ratio: 1 / 1;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      padding: 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+    }
+
+    .sub-board {
+      position: relative;
+      background: var(--bg-board);
+      border: 2px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 6px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-rows: repeat(3, minmax(0, 1fr));
+      gap: 4px;
+      transition: border-color 160ms var(--ease-out), background-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+    }
+
+    .sub-board.playable {
+      border-color: var(--accent-amber);
+      box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.35);
+      background: #161d28;
+    }
+
+    .sub-board.targetable {
+      border-color: #34d399;
+      box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.35);
+    }
+
+    .sub-board.flooded {
+      background: var(--flood-bg);
+      border-color: var(--flood-border);
+    }
+
+    .sub-board.won-x {
+      border-color: var(--x-border);
+      background: rgba(244, 63, 94, 0.08);
+    }
+
+    .sub-board.won-o {
+      border-color: var(--o-border);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .sub-board-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      border-radius: calc(var(--radius-md) - 2px);
+      z-index: 2;
+    }
+
+    .sub-board-overlay.x {
+      background: rgba(244, 63, 94, 0.14);
+      color: rgba(244, 63, 94, 0.42);
+    }
+
+    .sub-board-overlay.o {
+      background: rgba(56, 189, 248, 0.14);
+      color: rgba(56, 189, 248, 0.42);
+    }
+
+    .sub-board-overlay span {
+      font-family: var(--font-display);
+      font-size: clamp(3rem, 7vw, 4.6rem);
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .sub-board-badges {
+      position: absolute;
+      top: 3px;
+      right: 4px;
+      display: flex;
+      gap: 3px;
+      z-index: 4;
+      pointer-events: none;
+    }
+
+    .mini-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(13, 16, 21, 0.85);
+      border: 1px solid var(--border-strong);
+      color: var(--text-primary);
+    }
+    .mini-tag.guard { color: #6ee7b7; border-color: rgba(16, 185, 129, 0.5); }
+    .mini-tag.flood { color: #7dd3fc; border-color: rgba(56, 189, 248, 0.5); }
+    .mini-tag.adivinha { color: #fcd34d; border-color: rgba(245, 158, 11, 0.5); }
+
+    .sub-board.playable .cell-btn:not(:disabled) {
+      background: rgba(255, 255, 255, 0.06);
+      border-color: rgba(255, 255, 255, 0.1);
+    }
+
+    .sub-board:not(.playable):not(.won-x):not(.won-o):not(.flooded) {
+      opacity: 0.72;
+    }
+
+    .cell-btn {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-height: 28px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.035);
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: clamp(14px, 2.2vw, 22px);
+      z-index: 3;
+    }
+
+    .cell-btn:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(255, 255, 255, 0.28);
+    }
+
+    .cell-btn.mark-x { color: var(--x-color); }
+    .cell-btn.mark-o { color: var(--o-color); }
+
+    .cell-btn.selectable-target {
+      border-color: var(--accent-amber);
+      background: rgba(245, 158, 11, 0.16);
+      animation: pulseTarget 1.4s ease-in-out infinite;
+    }
+
+    .cell-btn.secret-trap::after {
+      content: '!';
+      position: absolute;
+      inset: 3px;
+      border-radius: 4px;
+      border: 1px dashed rgba(245, 158, 11, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--accent-amber);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .cell-btn.rose-charge::before {
+      content: '';
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      transform: rotate(45deg);
+      background: #f97316;
+      box-shadow: 0 0 6px rgba(249, 115, 22, 0.8);
+      bottom: 2px;
+      right: 2px;
+      pointer-events: none;
+    }
+
+    .sub-board-select-btn {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      background: rgba(16, 185, 129, 0.14);
+      border: 2px solid #10b981;
+      border-radius: var(--radius-md);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 13px;
+      color: #ecfdf5;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+    }
+    .sub-board-select-btn:hover {
+      background: rgba(16, 185, 129, 0.28);
+    }
+
+    @keyframes pulseTarget {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(0.95); }
+    }
+
+    /* Action Log */
+    .log-list {
+      max-height: 360px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 4px;
+    }
+
+    .log-entry {
+      font-size: 12.5px;
+      line-height: 1.45;
+      padding: 8px 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    .log-entry.important {
+      border-color: rgba(245, 158, 11, 0.4);
+      color: var(--text-primary);
+    }
+
+    .log-entry.secret {
+      border-color: rgba(16, 185, 129, 0.4);
+      color: #a7f3d0;
+    }
+
+    .log-turn {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-right: 6px;
+    }
+
+    /* Train Panel */
+    .train-box {
+      background: rgba(249, 115, 22, 0.08);
+      border: 1px solid rgba(249, 115, 22, 0.35);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+
+    .train-controls {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    /* Modals & Privacy Screen */
+    .overlay-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(8, 10, 14, 0.98);
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-card.wide {
+      max-width: 760px;
+    }
+
+    .modal-card h2 {
+      font-family: var(--font-display);
+      font-size: 22px;
+      font-weight: 800;
+    }
+
+    .privacy-card {
+      text-align: center;
+      align-items: center;
+      padding: 36px 28px;
+    }
+
+    /* Adivinha Grid */
+    .guess-history {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .guess-row {
+      display: grid;
+      grid-template-columns: repeat(3, 48px) 1fr;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .guess-tile {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-elevated);
+    }
+
+    .guess-tile.certo {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: #10b981;
+      color: #6ee7b7;
+    }
+
+    .guess-tile.lugar_errado {
+      background: rgba(245, 158, 11, 0.2);
+      border-color: #f59e0b;
+      color: #fcd34d;
+    }
+
+    .guess-tile.errado {
+      background: rgba(100, 116, 139, 0.18);
+      border-color: #475569;
+      color: var(--text-secondary);
+    }
+
+    .reorg-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    .reorg-select {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+
+    .rules-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    .rules-section h3 {
+      font-family: var(--font-display);
+      font-size: 16px;
+      color: var(--text-primary);
+    }
+
+    .toast-banner {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--bg-elevated);
+      border: 1px solid var(--accent-amber);
+      color: var(--text-primary);
+      padding: 10px 18px;
+      border-radius: var(--radius-md);
+      font-size: 13.5px;
+      font-weight: 600;
+      z-index: 80;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    @media (max-width: 1120px) {
+      .game-shell {
+        grid-template-columns: 1fr;
+        max-width: 720px;
+      }
+      .board-stage {
+        order: -1;
+      }
+      .hero-block, .guardian-columns, .online-box {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .topbar {
+        flex-wrap: wrap;
+        gap: 8px;
+        padding: 10px 14px;
+      }
+      .brand {
+        font-size: 16px;
+      }
+      .topbar-actions {
+        width: 100%;
+        justify-content: flex-start;
+        gap: 6px;
+      }
+      .topbar-actions .btn-sm {
+        min-height: 34px;
+        padding: 5px 10px;
+        font-size: 12px;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .menu-shell {
+        padding: 18px 14px 36px;
+      }
+      .game-shell {
+        padding: 12px 10px 24px;
+      }
+      .macro-grid {
+        gap: 6px;
+        padding: 6px;
+      }
+      .sub-board {
+        gap: 2px;
+        padding: 3px;
+      }
+      .guardian-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+<script src="/_aistudio-iframe.js?v=659ba4cc"></script><script src="https://cdn.jsdelivr.net/npm/html2canvas-pro@2.0.4/dist/html2canvas-pro.min.js" integrity="sha384-o5pmYZiuPzDOMe4kzsNTJgIO+GR+a8k+9HFsHv+7q8aIhwuzT0fp0/T/L32ogwFE" crossorigin="anonymous"></script><style>.aistudio-hover-highlight { box-shadow: inset 0 0 0 0.5px white, inset 0 0 0 1.5px rgba(128,128,128,0.6) !important; }.aistudio-active-highlight { outline: 2px solid #87a9ff !important; outline-offset: -2px !important; box-shadow: 0 0 0 0.5px rgba(0,0,0,0.3), inset 0 0 0 0.5px rgba(0,0,0,0.3) !important; }.aistudio-generating-blur { filter: blur(5px) grayscale(100%) brightness(28%) !important; transition: filter 0.3s ease; }#aistudio-focus-mode-tag { position: absolute; display: none; align-items: center; gap: 4px; background: #87a9ff; border-radius: 12px; z-index: 10000; padding: 8px; color: #32302c; font-family: Inter, sans-serif; font-size: 14px; font-style: normal; font-weight: 500; line-height: 21px; pointer-events: none; }#aistudio-hover-mode-tag { position: absolute; display: none; align-items: center; gap: 4px; background: rgba(128,128,128,0.6); border-radius: 12px; z-index: 10000; padding: 8px; color: white; font-family: Inter, sans-serif; font-size: 14px; font-style: normal; font-weight: 500; line-height: 21px; pointer-events: none; }.aistudio-img-icon { display: none; vertical-align: middle; pointer-events: auto; cursor: pointer; }.aistudio-img-icon.visible { display: inline-flex; }#aistudio-focus-mode-tag .aistudio-img-icon { position: relative; width: 26px; height: 26px; background: #32302c; border-radius: 6px; margin: -4px -4px -4px 0; }#aistudio-focus-mode-tag .aistudio-img-icon::before { content: ""; position: absolute; top: 4px; left: 4px; width: 18px; height: 18px; background-color: white; -webkit-mask-image: url("https://fonts.gstatic.com/s/i/short-term/release/googlesymbols/edit_fix_auto/default/24px.svg"); -webkit-mask-size: contain; -webkit-mask-repeat: no-repeat; mask-image: url("https://fonts.gstatic.com/s/i/short-term/release/googlesymbols/edit_fix_auto/default/24px.svg"); mask-size: contain; mask-repeat: no-repeat; }#aistudio-hover-mode-tag .aistudio-img-icon { position: relative; width: 18px; height: 18px; margin-left: 4px; }#aistudio-hover-mode-tag .aistudio-img-icon::before { content: ""; position: absolute; top: 0; left: 0; width: 18px; height: 18px; background-color: white; -webkit-mask-image: url("https://fonts.gstatic.com/s/i/short-term/release/googlesymbols/edit_fix_auto/default/24px.svg"); -webkit-mask-size: contain; -webkit-mask-repeat: no-repeat; mask-image: url("https://fonts.gstatic.com/s/i/short-term/release/googlesymbols/edit_fix_auto/default/24px.svg"); mask-size: contain; mask-repeat: no-repeat; }#aistudio-focus-mode-tag .aistudio-img-icon:hover, #aistudio-hover-mode-tag .aistudio-img-icon:hover { background: #424242 !important; }#aistudio-focus-mode-tag .aistudio-img-icon:active, #aistudio-hover-mode-tag .aistudio-img-icon:active { background: #393f51 !important; }</style></head>
+<body data-state="title">
+  <div id="app"></div>
+
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script>
+  (() => {
+    'use strict';
+
+    /* ========================================================================
+       1. CONSTANTES, GUARDIÕES E DESCRIÇÕES (PT-BR FIEL AO PDF)
+       ======================================================================== */
+    const WIN_LINES = [
+      [0, 1, 2], [3, 4, 5], [6, 7, 8],
+      [0, 3, 6], [1, 4, 7], [2, 5, 8],
+      [0, 4, 8], [2, 4, 6]
+    ];
+
+    const SUB_BOARD_NAMES = [
+      'Superior Esq.', 'Superior Centro', 'Superior Dir.',
+      'Meio Esq.', 'Centro', 'Meio Dir.',
+      'Inferior Esq.', 'Inferior Centro', 'Inferior Dir.'
+    ];
+
+    const GUARDIANS = {
+      protetor: {
+        id: 'protetor',
+        name: 'Protetor',
+        focus: 'Foco: defesa',
+        summary: 'Guardas secretos que bloqueiam ataques e alagamento que impede pontuações.',
+        abilities: [
+          {
+            id: 'guarda_kamikaze',
+            name: 'Guarda kamikaze',
+            cost: 2,
+            short: 'Cria 1 guarda secreto (máx. 3) que muda de tabuleiro por turno e bloqueia 1 ataque.',
+            detail: 'Cria um pequeno guarda que, a cada turno seu, muda para um tabuleiro aleatório e o protege de qualquer ataque inimigo; ao bloquear um ataque, o guarda morre. Limite de 3 ativos. Ficam escondidos do adversário.'
+          },
+          {
+            id: 'batalha_fluvial',
+            name: 'Batalha fluvial',
+            cost: 4,
+            short: 'Alaga 1 tabuleiro aberto por 3 turnos seus; marcas embaralham e não pontuam.',
+            detail: 'Alaga 1 tabuleiro aberto à sua escolha. As marcas dele mudam de lugar aleatoriamente a cada turno seu e nunca se organizam para pontuar. Ninguém conquista enquanto alagado. Dura 3 turnos seus. Limite de 1 por vez.'
+          },
+          {
+            id: 'reorganizar',
+            name: 'Reorganizar',
+            cost: 5,
+            short: 'Realoca suas habilidades ativas (guardas e/ou alagamento) para outros tabuleiros.',
+            detail: 'Permite escolher novos tabuleiros para os seus guardas ativos e/ou mover o tabuleiro alagado ativo para outro tabuleiro aberto.'
+          }
+        ]
+      },
+      destruidor: {
+        id: 'destruidor',
+        name: 'Destruidor',
+        focus: 'Foco: tirar e mover marcas',
+        summary: 'Remove marcas estratégicas, desloca peças inimigas e destrói conquistas.',
+        abilities: [
+          {
+            id: 'disparo',
+            name: 'Disparo',
+            cost: 2,
+            short: 'Retira 1 marca à sua escolha do tabuleiro em que você está jogando agora.',
+            detail: 'Retira 1 marca (sua ou do adversário) do tabuleiro válido em que você está jogando neste turno.'
+          },
+          {
+            id: 'ima',
+            name: 'Imã',
+            cost: 3,
+            short: 'Move 1 marca do adversário de qualquer tabuleiro para uma casa vazia de outro.',
+            detail: 'Seleciona 1 marca do adversário em qualquer tabuleiro (inclusive conquistado) e a coloca em um espaço vazio de outro tabuleiro. Pode desfazer ou gerar conquistas.'
+          },
+          {
+            id: 'paradoxo_esponja',
+            name: 'Paradoxo da esponja',
+            cost: 5,
+            short: 'Une 1 marca sua e 1 do adversário em qualquer tabuleiro e explode as duas.',
+            detail: 'Seleciona 1 marca sua e 1 marca do adversário em qualquer tabuleiro (inclusive conquistados) e explode ambas.'
+          }
+        ]
+      },
+      devastador: {
+        id: 'devastador',
+        name: 'Devastador',
+        focus: 'Foco: explosões e destruição em área',
+        summary: 'Armadilhas explosivas ocultas, bomba aleatória total e Trem de Demolição.',
+        abilities: [
+          {
+            id: 'explosivo',
+            name: 'Explosivo',
+            cost: 4,
+            short: 'Planta 1 marca falsa secreta em um tabuleiro vizinho. Ao marcar ali, explode em volta.',
+            detail: 'Planta uma marca falsa em uma casa vazia de um tabuleiro ao redor (vizinho ao que você joga; só você vê). Se alguém marcar ali, explode e afasta 1 casa todas as marcas ao redor (as que saem do tabuleiro ou batem em casas ocupadas somem).'
+          },
+          {
+            id: 'death_queen',
+            name: 'Death Queen',
+            cost: 8,
+            short: 'Cria bomba remota secreta; detone quando quiser para limpar 1 tabuleiro aleatório.',
+            detail: 'Cria uma bomba remota que você ativa quando quiser no seu turno. Ela explode em um tabuleiro aleatório (conquistado ou não) e elimina tudo que há nele. Um guarda no tabuleiro sorteado bloqueia a bomba.'
+          },
+          {
+            id: 'trem_demolicao',
+            name: 'Trem de demolição',
+            cost: 12,
+            short: 'Carregue até 10 pts/turno por 3 turnos; depois solta cargas em rosa dos ventos.',
+            detail: 'Ativa o trem por 12 pts. Durante 3 turnos seus, encha com até 10 pts por turno. Depois ele percorre uma rosa dos ventos soltando 3 pts/turno (~9 turnos) que explodem todas as marcas atingidas no final.'
+          }
+        ]
+      },
+      lucker: {
+        id: 'lucker',
+        name: 'Lucker',
+        focus: 'Foco: sorte e risco',
+        summary: 'Apostas de pontos, desafio secreto numérico de conquista e cópia de habilidades.',
+        abilities: [
+          {
+            id: 'cara_ou_coroa',
+            name: 'Cara ou coroa',
+            cost: 1,
+            short: 'A cada 2 turnos seus: pague 1 pt, escolha um lado; quem ganhar leva 2 pontos.',
+            detail: 'Disponível a cada 2 turnos seus. Só o Lucker paga 1 ponto. Você e o adversário ficam com um lado (Cara ou Coroa), e quem ganhar leva 2 pontos.'
+          },
+          {
+            id: 'adivinha',
+            name: 'Adivinha?',
+            cost: 8,
+            short: 'Código de 3 dígitos (0-9). Se o rival errar 5 tentativas, você conquista 1 tabuleiro.',
+            detail: 'Escolha 3 dígitos de 0 a 9 (podem repetir). O adversário tem 5 tentativas com dicas. Se acertar, o jogo segue; se errar as 5, você conquista 1 tabuleiro aberto à sua escolha (+3 pts, só cai com Death Queen ou Trem).'
+          },
+          {
+            id: 'joker',
+            name: 'Joker',
+            cost: 2,
+            short: 'Copia a última habilidade usada pelo adversário (custo original + 2 pts).',
+            detail: 'Copia a última habilidade que o adversário usou, pagando o custo original + 2 pontos. Você escolhe os alvos da cópia. Não copia outro Joker.'
+          }
+        ]
+      }
+    };
+
+    const ABILITY_LOOKUP = {};
+    Object.values(GUARDIANS).forEach(g => {
+      g.abilities.forEach(a => { ABILITY_LOOKUP[a.id] = a; });
+    });
+
+    /* ========================================================================
+       2. MOTOR DE REGRAS PURO
+       ======================================================================== */
+    function checkThreeInLine(cells) {
+      for (const [a, b, c] of WIN_LINES) {
+        if (cells[a] && cells[a] === cells[b] && cells[a] === cells[c]) {
+          return cells[a];
+        }
+      }
+      return null;
+    }
+
+    function isSubBoardFull(cells) {
+      return cells.every(c => c !== null);
+    }
+
+    function isSubBoardOpen(owner, cells) {
+      return owner === null && !isSubBoardFull(cells);
+    }
+
+    function getOpenSubBoards(boardOwners, boards) {
+      const res = [];
+      for (let i = 0; i < 9; i++) {
+        if (isSubBoardOpen(boardOwners[i], boards[i])) res.push(i);
+      }
+      return res;
+    }
+
+    function getNonConqueredSubBoards(boardOwners) {
+      const res = [];
+      for (let i = 0; i < 9; i++) {
+        if (boardOwners[i] === null) res.push(i);
+      }
+      return res;
+    }
+
+    function getNextActiveSubBoard(targetSubBoard, boardOwners, boards) {
+      if (isSubBoardOpen(boardOwners[targetSubBoard], boards[targetSubBoard])) {
+        return targetSubBoard;
+      }
+      return null;
+    }
+
+    function getNeighborSubBoards(subBoardIdx) {
+      const r = Math.floor(subBoardIdx / 3);
+      const c = subBoardIdx % 3;
+      const neighbors = [];
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const nr = r + dr;
+          const nc = c + dc;
+          if (nr >= 0 && nr < 3 && nc >= 0 && nc < 3) {
+            neighbors.push(nr * 3 + nc);
+          }
+        }
+      }
+      return neighbors;
+    }
+
+    function recalculateConquests(boards, boardOwners, conquestTypes, floodedBoard) {
+      const nextOwners = [...boardOwners];
+      const nextTypes = [...conquestTypes];
+      const newConquests = [];
+      const undoneConquests = [];
+
+      for (let b = 0; b < 9; b++) {
+        const owner = nextOwners[b];
+        const cType = nextTypes[b];
+        if (owner !== null) {
+          if (cType === 'line') {
+            const lineWinner = checkThreeInLine(boards[b]);
+            if (lineWinner !== owner) {
+              undoneConquests.push({ board: b, previousOwner: owner });
+              nextOwners[b] = null;
+              nextTypes[b] = null;
+              if (lineWinner !== null && b !== floodedBoard) {
+                nextOwners[b] = lineWinner;
+                nextTypes[b] = 'line';
+                newConquests.push({ board: b, player: lineWinner });
+              }
+            }
+          }
+        } else if (b !== floodedBoard) {
+          const lineWinner = checkThreeInLine(boards[b]);
+          if (lineWinner !== null) {
+            nextOwners[b] = lineWinner;
+            nextTypes[b] = 'line';
+            newConquests.push({ board: b, player: lineWinner });
+          }
+        }
+      }
+      return { boardOwners: nextOwners, conquestTypes: nextTypes, newConquests, undoneConquests };
+    }
+
+    function shuffleMarksWithoutLine(cells) {
+      const marks = cells.filter(c => c !== null);
+      if (marks.length === 0) return [...cells];
+
+      for (let tries = 0; tries < 220; tries++) {
+        const arr = new Array(9).fill(null);
+        const indices = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+        for (let i = indices.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [indices[i], indices[j]] = [indices[j], indices[i]];
+        }
+        for (let i = 0; i < marks.length; i++) {
+          arr[indices[i]] = marks[i];
+        }
+        if (checkThreeInLine(arr) === null) return arr;
+      }
+
+      const xCount = marks.filter(m => m === 'X').length;
+      const oCount = marks.filter(m => m === 'O').length;
+      const safeOrder = [0, 2, 6, 8, 4, 1, 3, 5, 7];
+      const arr = new Array(9).fill(null);
+      let idx = 0;
+      for (let i = 0; i < xCount; i++) arr[safeOrder[idx++]] = 'X';
+      for (let i = 0; i < oCount; i++) arr[safeOrder[idx++]] = 'O';
+      if (checkThreeInLine(arr) === null) return arr;
+      return [...cells];
+    }
+
+    function applyExplosiveBlast(cells, centerCell) {
+      const cr = Math.floor(centerCell / 3);
+      const cc = centerCell % 3;
+      const nextCells = [...cells];
+      let pushedCount = 0;
+      let vanishedCount = 0;
+      const moving = [];
+
+      for (let dr = -1; dr <= 1; dr++) {
+        for (let dc = -1; dc <= 1; dc++) {
+          if (dr === 0 && dc === 0) continue;
+          const r = cr + dr;
+          const c = cc + dc;
+          if (r < 0 || r >= 3 || c < 0 || c >= 3) continue;
+          const idx = r * 3 + c;
+          const mark = cells[idx];
+          if (mark !== null) {
+            moving.push({ toR: r + dr, toC: c + dc, mark });
+            nextCells[idx] = null;
+          }
+        }
+      }
+
+      for (const item of moving) {
+        if (item.toR < 0 || item.toR >= 3 || item.toC < 0 || item.toC >= 3) {
+          vanishedCount++;
+          continue;
+        }
+        const targetIdx = item.toR * 3 + item.toC;
+        if (nextCells[targetIdx] !== null) {
+          vanishedCount++;
+          continue;
+        }
+        nextCells[targetIdx] = item.mark;
+        pushedCount++;
+      }
+
+      return { nextCells, pushedCount, vanishedCount };
+    }
+
+    function evaluateAdivinhaGuess(secret, guess) {
+      const hints = ['errado', 'errado', 'errado'];
+      const secretCounts = {};
+      for (let i = 0; i < 3; i++) {
+        if (guess[i] === secret[i]) {
+          hints[i] = 'certo';
+        } else {
+          secretCounts[secret[i]] = (secretCounts[secret[i]] || 0) + 1;
+        }
+      }
+      for (let i = 0; i < 3; i++) {
+        if (hints[i] === 'certo') continue;
+        const ch = guess[i];
+        if ((secretCounts[ch] || 0) > 0) {
+          hints[i] = 'lugar_errado';
+          secretCounts[ch]--;
+        }
+      }
+      return { hints, solved: hints.every(h => h === 'certo') };
+    }
+
+    function buildCompassRosePattern() {
+      const coords = [
+        [4, 4], [3, 4], [5, 4],
+        [4, 3], [4, 5], [3, 3],
+        [3, 5], [5, 3], [5, 5],
+        [2, 4], [6, 4], [4, 2],
+        [4, 6], [2, 2], [2, 6],
+        [6, 2], [6, 6], [1, 4],
+        [7, 4], [4, 1], [4, 7],
+        [1, 1], [1, 7], [7, 1],
+        [7, 7], [0, 4], [8, 4],
+        [4, 0], [4, 8], [0, 0]
+      ];
+      return coords.map(([gr, gc]) => ({
+        board: Math.floor(gr / 3) * 3 + Math.floor(gc / 3),
+        cell: (gr % 3) * 3 + (gc % 3)
+      }));
+    }
+
+    const ROSE_PATTERN = buildCompassRosePattern();
+
+    /* ========================================================================
+       3. ÁUDIO SINTÉTICO LEVE (WEB AUDIO API)
+       ======================================================================== */
+    const SoundFX = {
+      muted: false,
+      ctx: null,
+      play(type) {
+        if (this.muted) return;
+        try {
+          if (!this.ctx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return;
+            this.ctx = new AC();
+          }
+          if (this.ctx.state === 'suspended') this.ctx.resume();
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          if (type === 'mark') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(420, now);
+            osc.frequency.exponentialRampToValueAtTime(580, now + 0.06);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+            osc.start(now);
+            osc.stop(now + 0.09);
+          } else if (type === 'conquest') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(523.25, now);
+            osc.frequency.setValueAtTime(659.25, now + 0.07);
+            osc.frequency.setValueAtTime(783.99, now + 0.14);
+            gain.gain.setValueAtTime(0.11, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+            osc.start(now);
+            osc.stop(now + 0.32);
+          } else if (type === 'boom') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(160, now);
+            osc.frequency.exponentialRampToValueAtTime(42, now + 0.25);
+            gain.gain.setValueAtTime(0.14, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+            osc.start(now);
+            osc.stop(now + 0.3);
+          } else if (type === 'block') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(300, now);
+            osc.frequency.setValueAtTime(220, now + 0.08);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+            osc.start(now);
+            osc.stop(now + 0.2);
+          } else if (type === 'victory') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.setValueAtTime(554.37, now + 0.09);
+            osc.frequency.setValueAtTime(659.25, now + 0.18);
+            osc.frequency.setValueAtTime(880, now + 0.27);
+            gain.gain.setValueAtTime(0.12, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+            osc.start(now);
+            osc.stop(now + 0.58);
+          }
+        } catch (e) { /* Ignorar erro de áudio sem permissão */ }
+      }
+    };
+
+    /* ========================================================================
+       4. ESTADO GLOBAL DO JOGO E PRIVACIDADE
+       ======================================================================== */
+    function createEmptySecrets() {
+      return {
+        guards: [],          // array de índices 0..8
+        fakeMarks: [],       // array de { board, cell }
+        deathQueens: 0,      // número de bombas remotas armadas
+        adivinhaCode: null   // string de 3 dígitos enquanto desafio ativo
+      };
+    }
+
+    function createInitialPublicState(gX, gO, mode) {
+      return {
+        mode, // 'local' | 'online'
+        boards: Array.from({ length: 9 }, () => Array(9).fill(null)),
+        boardOwners: Array(9).fill(null),
+        conquestTypes: Array(9).fill(null),
+        activeSubBoard: null, // 0..8 ou null (livre)
+        currentTurn: 'X',
+        turnCount: { X: 1, O: 0 },
+        globalTurn: 1,
+        points: { X: 1, O: 0 }, // Jogador X inicia o turno 1 ganhando +1 pt
+        guardians: { X: gX, O: gO },
+        abilityUsedThisTurn: false,
+        flooded: null, // { board, owner, turnsLeft }
+        trains: {
+          X: null, // { phase: 'charging'|'rose', chargeTurnsLeft, depositedThisTurn, storedPoints, roseIndex, rosePoints: [{board,cell}] }
+          O: null
+        },
+        lastAbility: { X: null, O: null }, // id da última habilidade usada
+        coinNextTurn: { X: 1, O: 1 }, // turnCount mínimo do jogador para usar Cara ou Coroa
+        adivinha: null, // { challenger: 'X'|'O', defender: 'X'|'O', guesses: [{guess, hints}], status: 'guessing'|'pick_board', costPaid }
+        winner: null, // 'X' | 'O' | 'draw' | null
+        logs: [
+          { turn: 1, text: `Partida iniciada! Jogador 1 (X · ${GUARDIANS[gX].name}) vs Jogador 2 (O · ${GUARDIANS[gO].name}).`, type: 'important' },
+          { turn: 1, text: 'Jogador 1 (X) recebeu +1 ponto de início de turno.', type: 'normal' }
+        ]
+      };
+    }
+
+    const appState = {
+      screen: 'title', // 'title' | 'privacy' | 'playing' | 'gameover'
+      menuMode: 'local', // 'local' | 'online'
+      selectedGuardians: { X: 'protetor', O: 'destruidor' },
+      localRole: 'X', // No modo online, 'X' (Host) ou 'O' (Guest). No modo local, acompanha viewer.
+      pub: null,
+      secrets: {
+        X: createEmptySecrets(),
+        O: createEmptySecrets()
+      },
+      // Fluxo de UI interativa durante o turno
+      targeting: null,
+      // Ex: { abilityId, actualAbilityId, cost, step, data }
+      privacyContext: null, // { nextPlayer, reason, callbackType }
+      pendingModal: null, // 'rules' | 'reorg' | 'adivinha_setup' | 'adivinha_guess' | 'coin_choice' | 'coin_result' | null
+      coinResultData: null,
+      toast: null,
+      toastTimer: null,
+      // Online PeerJS
+      peer: null,
+      conn: null,
+      onlineRole: null, // 'host' | 'guest'
+      roomCode: '',
+      onlineStatus: 'idle', // 'idle' | 'waiting' | 'connecting' | 'connected' | 'error'
+      onlineError: '',
+      pendingOnlineResolve: null,
+      adivinhaInput: ''
+    };
+
+    function setBodyState(st) {
+      document.body.dataset.state = st;
+    }
+
+    function showToast(msg) {
+      appState.toast = msg;
+      if (appState.toastTimer) clearTimeout(appState.toastTimer);
+      appState.toastTimer = setTimeout(() => {
+        appState.toast = null;
+        render();
+      }, 3200);
+      render();
+    }
+
+    function getViewerPlayer() {
+      if (!appState.pub) return 'X';
+      if (appState.pub.mode === 'online') return appState.localRole;
+      if (appState.pub.adivinha && appState.pub.adivinha.status === 'guessing') {
+        return appState.pub.adivinha.defender;
+      }
+      return appState.pub.currentTurn;
+    }
+
+    function getMySecrets(player) {
+      return appState.secrets[player];
+    }
+
+    function getOpponent(p) {
+      return p === 'X' ? 'O' : 'X';
+    }
+
+    function playerLabel(p) {
+      return p === 'X' ? 'Jogador 1 (X)' : 'Jogador 2 (O)';
+    }
+
+    function addPublicLog(text, type = 'normal') {
+      if (!appState.pub) return;
+      appState.pub.logs.unshift({
+        turn: appState.pub.globalTurn,
+        text,
+        type
+      });
+      if (appState.pub.logs.length > 60) appState.pub.logs.length = 60;
+    }
+
+    /* ========================================================================
+       5. RESOLUÇÃO DE ATAQUES E SEGREDOS (LOCAL E ONLINE SEM VAZAMENTO)
+       ======================================================================== */
+    // Retorna Promise<boolean>: true se um guarda bloqueou, false se passou
+    function resolveAttackAgainstDefender(defender, targetBoards, attackLabel) {
+      if (appState.pub.mode === 'local') {
+        const sec = appState.secrets[defender];
+        const hitGuardIdx = sec.guards.findIndex(b => targetBoards.includes(b));
+        if (hitGuardIdx !== -1) {
+          const blockedBoard = sec.guards[hitGuardIdx];
+          sec.guards.splice(hitGuardIdx, 1);
+          SoundFX.play('block');
+          addPublicLog(`Um Guarda Kamikaze de ${playerLabel(defender)} bloqueou "${attackLabel}" no tabuleiro ${SUB_BOARD_NAMES[blockedBoard]} e foi destruído!`, 'important');
+          return Promise.resolve(true);
+        }
+        return Promise.resolve(false);
+      }
+
+      // Modo Online: pergunta ao navegador do adversário sem revelar onde estão os outros guardas
+      return new Promise((resolve) => {
+        const reqId = 'atk_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        appState.pendingOnlineResolve = { reqId, resolve };
+        sendPeerMessage({
+          type: 'CHECK_GUARD',
+          reqId,
+          targetBoards,
+          attackLabel
+        });
+      });
+    }
+
+    function handleIncomingGuardCheck(msg) {
+      const myRole = appState.localRole;
+      const sec = appState.secrets[myRole];
+      const hitGuardIdx = sec.guards.findIndex(b => msg.targetBoards.includes(b));
+      let blocked = false;
+      let blockedBoard = null;
+      if (hitGuardIdx !== -1) {
+        blockedBoard = sec.guards[hitGuardIdx];
+        sec.guards.splice(hitGuardIdx, 1);
+        blocked = true;
+        SoundFX.play('block');
+      }
+      sendPeerMessage({
+        type: 'GUARD_RESULT',
+        reqId: msg.reqId,
+        blocked,
+        blockedBoard
+      });
+    }
+
+    // Verifica se há uma marca falsa (Explosivo) em (board, cell) quando alguém marca lá
+    function checkTrapTrigger(board, cell, mover) {
+      if (appState.pub.mode === 'local') {
+        for (const owner of ['X', 'O']) {
+          const sec = appState.secrets[owner];
+          const idx = sec.fakeMarks.findIndex(m => m.board === board && m.cell === cell);
+          if (idx !== -1) {
+            sec.fakeMarks.splice(idx, 1);
+            return Promise.resolve({ triggered: true, owner });
+          }
+        }
+        return Promise.resolve({ triggered: false });
+      }
+
+      // No online: verificamos localmente nossas próprias armadilhas E perguntamos ao rival
+      const myRole = appState.localRole;
+      const mySec = appState.secrets[myRole];
+      const myIdx = mySec.fakeMarks.findIndex(m => m.board === board && m.cell === cell);
+      if (myIdx !== -1) {
+        mySec.fakeMarks.splice(myIdx, 1);
+        return Promise.resolve({ triggered: true, owner: myRole });
+      }
+
+      return new Promise((resolve) => {
+        const reqId = 'trap_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7);
+        appState.pendingOnlineResolve = { reqId, resolve };
+        sendPeerMessage({ type: 'CHECK_TRAP', reqId, board, cell });
+      });
+    }
+
+    /* ========================================================================
+       6. FLUXO DE TURNO, INÍCIO DE VEZ E CONQUISTAS
+       ======================================================================== */
+    function applyConquestChanges(floodedBoard) {
+      const pub = appState.pub;
+      const res = recalculateConquests(pub.boards, pub.boardOwners, pub.conquestTypes, floodedBoard);
+      pub.boardOwners = res.boardOwners;
+      pub.conquestTypes = res.conquestTypes;
+
+      for (const u of res.undoneConquests) {
+        addPublicLog(`Conquista de ${playerLabel(u.previousOwner)} no tabuleiro ${SUB_BOARD_NAMES[u.board]} foi desfeita! (Pontos mantidos)`, 'important');
+      }
+      for (const c of res.newConquests) {
+        pub.points[c.player] += 3;
+        SoundFX.play('conquest');
+        addPublicLog(`${playerLabel(c.player)} conquistou o tabuleiro ${SUB_BOARD_NAMES[c.board]} (+3 pts)!`, 'important');
+      }
+
+      checkGlobalVictory();
+    }
+
+    function checkGlobalVictory() {
+      const pub = appState.pub;
+      if (pub.winner) return true;
+
+      const globalWinner = checkThreeInLine(pub.boardOwners);
+      if (globalWinner) {
+        pub.winner = globalWinner;
+        appState.screen = 'gameover';
+        setBodyState('gameover');
+        SoundFX.play('victory');
+        addPublicLog(`${playerLabel(globalWinner)} venceu a partida fechando 3 tabuleiros em linha!`, 'important');
+        return true;
+      }
+
+      // Verifica empate se nenhum tabuleiro aberto tem casas vazias
+      const openBoards = getOpenSubBoards(pub.boardOwners, pub.boards);
+      if (openBoards.length === 0) {
+        pub.winner = 'draw';
+        appState.screen = 'gameover';
+        setBodyState('gameover');
+        addPublicLog('Empate! Todos os tabuleiros foram encerrados sem vencedor.', 'important');
+        return true;
+      }
+      return false;
+    }
+
+    async function beginTurnEffects(player) {
+      const pub = appState.pub;
+      pub.turnCount[player] += 1;
+      pub.points[player] += 1;
+      pub.abilityUsedThisTurn = false;
+      addPublicLog(`${playerLabel(player)} iniciou o turno (+1 pt).`);
+
+      // 1. Efeitos "a cada turno" dos Guardas Kamikaze do dono
+      if (pub.mode === 'local' || appState.localRole === player) {
+        const sec = appState.secrets[player];
+        if (sec.guards.length > 0) {
+          sec.guards = sec.guards.map(() => Math.floor(Math.random() * 9));
+        }
+      }
+
+      // 2. Batalha Fluvial do dono
+      if (pub.flooded && pub.flooded.owner === player) {
+        const fb = pub.flooded.board;
+        pub.flooded.turnsLeft -= 1;
+        if (pub.flooded.turnsLeft <= 0) {
+          pub.flooded = null;
+          addPublicLog(`O alagamento de ${playerLabel(player)} no tabuleiro ${SUB_BOARD_NAMES[fb]} secou.`, 'important');
+          applyConquestChanges(null);
+          if (pub.winner) return;
+        } else {
+          pub.boards[fb] = shuffleMarksWithoutLine(pub.boards[fb]);
+          addPublicLog(`Batalha fluvial embaralhou as marcas do tabuleiro ${SUB_BOARD_NAMES[fb]} (${pub.flooded.turnsLeft} turno(s) restante(s)).`);
+        }
+      }
+
+      // 3. Trem de Demolição do dono
+      const train = pub.trains[player];
+      if (train) {
+        if (train.phase === 'charging') {
+          train.depositedThisTurn = 0;
+          train.chargeTurnsLeft -= 1;
+          if (train.chargeTurnsLeft <= 0) {
+            if (train.storedPoints <= 0) {
+              pub.trains[player] = null;
+              addPublicLog(`Trem de demolição de ${playerLabel(player)} encerrou sem cargas.`);
+            } else {
+              train.phase = 'rose';
+              train.roseIndex = 0;
+              train.rosePoints = [];
+              addPublicLog(`Trem de demolição de ${playerLabel(player)} iniciou a Rosa dos Ventos com ${train.storedPoints} carga(s)!`, 'important');
+            }
+          }
+        }
+        if (train && train.phase === 'rose') {
+          const dropCount = Math.min(3, train.storedPoints - train.rosePoints.length);
+          for (let i = 0; i < dropCount; i++) {
+            if (train.roseIndex < ROSE_PATTERN.length) {
+              train.rosePoints.push(ROSE_PATTERN[train.roseIndex]);
+              train.roseIndex++;
+            }
+          }
+          addPublicLog(`Trem de ${playerLabel(player)} soltou ${dropCount} carga(s) na rosa dos ventos (${train.rosePoints.length}/${train.storedPoints}).`);
+
+          // Se terminou de soltar todas as cargas (ou completou a rosa), explode tudo!
+          if (train.rosePoints.length >= train.storedPoints || train.roseIndex >= ROSE_PATTERN.length) {
+            await detonateTrain(player);
+          }
+        }
+      }
+    }
+
+    async function detonateTrain(owner) {
+      const pub = appState.pub;
+      const train = pub.trains[owner];
+      if (!train) return;
+      const points = train.rosePoints;
+      pub.trains[owner] = null;
+
+      // Agrupa pontos por tabuleiro
+      const byBoard = new Map();
+      for (const pt of points) {
+        if (!byBoard.has(pt.board)) byBoard.set(pt.board, []);
+        byBoard.get(pt.board).push(pt.cell);
+      }
+
+      const defender = getOpponent(owner);
+      let destroyedMarks = 0;
+      const impactedBoards = [];
+
+      for (const [b, cells] of byBoard.entries()) {
+        const blocked = await resolveAttackAgainstDefender(defender, [b], 'Trem de demolição');
+        if (blocked) continue;
+        impactedBoards.push(b);
+        for (const c of cells) {
+          if (pub.boards[b][c] !== null) {
+            pub.boards[b][c] = null;
+            destroyedMarks++;
+          }
+        }
+        // Também limpa conquista de Adivinha? se o trem atingiu o tabuleiro
+        if (pub.boardOwners[b] !== null && pub.conquestTypes[b] === 'adivinha') {
+          const prev = pub.boardOwners[b];
+          pub.boardOwners[b] = null;
+          pub.conquestTypes[b] = null;
+          addPublicLog(`Trem de demolição derrubou a conquista especial de ${playerLabel(prev)} em ${SUB_BOARD_NAMES[b]}!`, 'important');
+        }
+      }
+
+      SoundFX.play('boom');
+      addPublicLog(`TREM DE DEMOLIÇÃO DETONOU! ${destroyedMarks} marca(s) explodiram em ${impactedBoards.length} tabuleiro(s)!`, 'important');
+      applyConquestChanges(pub.flooded ? pub.flooded.board : null);
+      if (!pub.winner && pub.activeSubBoard !== null) {
+        pub.activeSubBoard = getNextActiveSubBoard(pub.activeSubBoard, pub.boardOwners, pub.boards);
+      }
+    }
+
+    async function advanceTurn() {
+      const pub = appState.pub;
+      if (checkGlobalVictory()) {
+        syncOnlineStateIfHostOrSender();
+        render();
+        return;
+      }
+
+      const next = getOpponent(pub.currentTurn);
+      pub.currentTurn = next;
+      pub.globalTurn += 1;
+      appState.targeting = null;
+      appState.pendingModal = null;
+
+      await beginTurnEffects(next);
+      if (pub.winner) {
+        syncOnlineStateIfHostOrSender();
+        render();
+        return;
+      }
+
+      if (pub.mode === 'local') {
+        appState.screen = 'privacy';
+        appState.privacyContext = {
+          nextPlayer: next,
+          title: `Vez de ${playerLabel(next)}`,
+          subtitle: 'Passe o dispositivo para o jogador da vez antes de revelar segredos (guardas, marcas falsas e bombas).'
+        };
+        setBodyState('privacy');
+      } else {
+        syncOnlineStateIfHostOrSender();
+      }
+      render();
+    }
+
+    /* ========================================================================
+       7. EXECUÇÃO DE JOGADA NORMAL E HABILIDADES
+       ======================================================================== */
+    function isCellPlayableNormal(boardIdx, cellIdx) {
+      const pub = appState.pub;
+      if (!pub || pub.winner || pub.adivinha) return false;
+      if (pub.mode === 'online' && pub.currentTurn !== appState.localRole) return false;
+      if (pub.boards[boardIdx][cellIdx] !== null) return false;
+      if (!isSubBoardOpen(pub.boardOwners[boardIdx], pub.boards[boardIdx])) return false;
+      if (pub.activeSubBoard !== null && pub.activeSubBoard !== boardIdx) return false;
+      return true;
+    }
+
+    async function handleCellClick(boardIdx, cellIdx) {
+      const pub = appState.pub;
+      if (!pub || pub.winner) return;
+      if (pub.mode === 'online' && pub.currentTurn !== appState.localRole) {
+        showToast('Aguarde a vez do adversário.');
+        return;
+      }
+
+      // 1. Se estivermos em modo de mira de habilidade!
+      if (appState.targeting) {
+        await handleAbilityTargetCellClick(boardIdx, cellIdx);
+        return;
+      }
+
+      // 2. Jogada normal no tabuleiro
+      if (!isCellPlayableNormal(boardIdx, cellIdx)) return;
+
+      const player = pub.currentTurn;
+      pub.boards[boardIdx][cellIdx] = player;
+      SoundFX.play('mark');
+
+      // Verifica se havia uma marca falsa (Explosivo) naquela casa!
+      const trapCheck = await checkTrapTrigger(boardIdx, cellIdx, player);
+      if (trapCheck.triggered) {
+        const trapOwner = trapCheck.owner;
+        const defender = getOpponent(trapOwner);
+        const blocked = (trapOwner !== player)
+          ? await resolveAttackAgainstDefender(defender, [boardIdx], 'Explosivo')
+          : false;
+
+        if (!blocked) {
+          const blast = applyExplosiveBlast(pub.boards[boardIdx], cellIdx);
+          pub.boards[boardIdx] = blast.nextCells;
+          SoundFX.play('boom');
+          addPublicLog(`EXPLOSIVO detonou no tabuleiro ${SUB_BOARD_NAMES[boardIdx]}! ${blast.pushedCount} marca(s) empurrada(s), ${blast.vanishedCount} destruída(s)!`, 'important');
+        }
+      }
+
+      // Verifica conquista do tabuleiro (não pode conquistar se estiver alagado)
+      const floodedBoard = pub.flooded ? pub.flooded.board : null;
+      applyConquestChanges(floodedBoard);
+
+      if (pub.winner) {
+        syncOnlineStateIfHostOrSender();
+        render();
+        return;
+      }
+
+      // Calcula próximo sub-tabuleiro ativo
+      pub.activeSubBoard = getNextActiveSubBoard(cellIdx, pub.boardOwners, pub.boards);
+      addPublicLog(`${playerLabel(player)} marcou em ${SUB_BOARD_NAMES[boardIdx]} (${cellIdx + 1}).`);
+
+      await advanceTurn();
+    }
+
+    async function handleSubBoardSelectClick(boardIdx) {
+      const tgt = appState.targeting;
+      if (!tgt) return;
+      const pub = appState.pub;
+      const player = pub.currentTurn;
+      const defender = getOpponent(player);
+
+      if (tgt.actualAbilityId === 'batalha_fluvial') {
+        if (!isSubBoardOpen(pub.boardOwners[boardIdx], pub.boards[boardIdx])) {
+          showToast('Batalha fluvial só pode ser usada em tabuleiros abertos.');
+          return;
+        }
+        const blocked = await resolveAttackAgainstDefender(defender, [boardIdx], 'Batalha fluvial');
+        finalizeAbilitySpend(tgt);
+        if (!blocked) {
+          pub.flooded = { board: boardIdx, owner: player, turnsLeft: 3 };
+          addPublicLog(`${playerLabel(player)} alagou o tabuleiro ${SUB_BOARD_NAMES[boardIdx]} por 3 turnos!`, 'important');
+        }
+        appState.targeting = null;
+        syncOnlineStateIfHostOrSender();
+        render();
+        return;
+      }
+
+      if (tgt.step === 'adivinha_pick_board') {
+        if (!isSubBoardOpen(pub.boardOwners[boardIdx], pub.boards[boardIdx])) {
+          showToast('Escolha um tabuleiro aberto para conquistar.');
+          return;
+        }
+        pub.boardOwners[boardIdx] = player;
+        pub.conquestTypes[boardIdx] = 'adivinha';
+        pub.points[player] += 3;
+        pub.adivinha = null;
+        appState.targeting = null;
+        SoundFX.play('conquest');
+        addPublicLog(`${playerLabel(player)} conquistou ${SUB_BOARD_NAMES[boardIdx]} pelo desafio Adivinha?! (+3 pts)`, 'important');
+        if (pub.activeSubBoard !== null) {
+          pub.activeSubBoard = getNextActiveSubBoard(pub.activeSubBoard, pub.boardOwners, pub.boards);
+        }
+        checkGlobalVictory();
+        syncOnlineStateIfHostOrSender();
+        render();
+      }
+    }
+
+    async function handleAbilityTargetCellClick(boardIdx, cellIdx) {
+      const tgt = appState.targeting;
+      const pub = appState.pub;
+      const player = pub.currentTurn;
+      const defender = getOpponent(player);
+      const act = tgt.actualAbilityId;
+
+      if (act === 'disparo') {
+        const validBoards = pub.activeSubBoard !== null
+          ? [pub.activeSubBoard]
+          : getOpenSubBoards(pub.boardOwners, pub.boards);
+        if (!validBoards.includes(boardIdx) || pub.boards[boardIdx][cellIdx] === null) {
+          showToast('Escolha uma marca dentro do tabuleiro válido para sua jogada atual.');
+          return;
+        }
+        const blocked = await resolveAttackAgainstDefender(defender, [boardIdx], 'Disparo');
+        finalizeAbilitySpend(tgt);
+        if (!blocked) {
+          pub.boards[boardIdx][cellIdx] = null;
+          SoundFX.play('boom');
+          addPublicLog(`${playerLabel(player)} usou Disparo e removeu uma marca em ${SUB_BOARD_NAMES[boardIdx]}.`, 'important');
+          applyConquestChanges(pub.flooded ? pub.flooded.board : null);
+        }
+        appState.targeting = null;
+        syncOnlineStateIfHostOrSender();
+        render();
+        return;
+      }
+
+      if (act === 'ima') {
+        if (tgt.step === 'pick_enemy_mark') {
+          if (pub.boards[boardIdx][cellIdx] !== defender) {
+            showToast('Selecione uma marca do adversário.');
+            return;
+          }
+          tgt.data.srcBoard = boardIdx;
+          tgt.data.srcCell = cellIdx;
+          tgt.step = 'pick_dest_empty';
+          render();
+          return;
+        }
+        if (tgt.step === 'pick_dest_empty') {
+          if (boardIdx === tgt.data.srcBoard) {
+            showToast('O destino deve ser um espaço vazio de OUTRO tabuleiro.');
+            return;
+          }
+          if (pub.boards[boardIdx][cellIdx] !== null) {
+            showToast('Escolha uma casa vazia.');
+            return;
+          }
+          const srcB = tgt.data.srcBoard;
+          const srcC = tgt.data.srcCell;
+          const blocked = await resolveAttackAgainstDefender(defender, [srcB, boardIdx], 'Imã');
+          finalizeAbilitySpend(tgt);
+          if (!blocked) {
+            pub.boards[srcB][srcC] = null;
+            pub.boards[boardIdx][cellIdx] = defender;
+            SoundFX.play('mark');
+            addPublicLog(`${playerLabel(player)} usou Imã e moveu marca inimiga de ${SUB_BOARD_NAMES[srcB]} para ${SUB_BOARD_NAMES[boardIdx]}.`, 'important');
+            applyConquestChanges(pub.flooded ? pub.flooded.board : null);
+            if (pub.activeSubBoard !== null) {
+              pub.activeSubBoard = getNextActiveSubBoard(pub.activeSubBoard, pub.boardOwners, pub.boards);
+            }
+          }
+          appState.targeting = null;
+          syncOnlineStateIfHostOrSender();
+          render();
+          return;
+        }
+      }
+
+      if (act === 'paradoxo_esponja') {
+        if (tgt.step === 'pick_own_mark') {
+          if (pub.boards[boardIdx][cellIdx] !== player) {
+            showToast('Primeiro selecione 1 marca SUA.');
+            return;
+          }
+          tgt.data.ownBoard = boardIdx;
+          tgt.data.ownCell = cellIdx;
+          tgt.step = 'pick_enemy_mark';
+          render();
+          return;
+        }
+        if (tgt.step === 'pick_enemy_mark') {
+          if (pub.boards[boardIdx][cellIdx] !== defender) {
+            showToast('Agora selecione 1 marca do ADVERSÁRIO.');
+            return;
+          }
+          const ownB = tgt.data.ownBoard;
+          const ownC = tgt.data.ownCell;
+          const blocked = await resolveAttackAgainstDefender(defender, [ownB, boardIdx], 'Paradoxo da esponja');
+          finalizeAbilitySpend(tgt);
+          if (!blocked) {
+            pub.boards[ownB][ownC] = null;
+            pub.boards[boardIdx][cellIdx] = null;
+            SoundFX.play('boom');
+            addPublicLog(`${playerLabel(player)} ativou Paradoxo da esponja e explodiu 2 marcas (${SUB_BOARD_NAMES[ownB]} e ${SUB_BOARD_NAMES[boardIdx]}).`, 'important');
+            applyConquestChanges(pub.flooded ? pub.flooded.board : null);
+            if (pub.activeSubBoard !== null) {
+              pub.activeSubBoard = getNextActiveSubBoard(pub.activeSubBoard, pub.boardOwners, pub.boards);
+            }
+          }
+          appState.targeting = null;
+          syncOnlineStateIfHostOrSender();
+          render();
+          return;
+        }
+      }
+
+      if (act === 'explosivo') {
+        // Caso 1: activeSubBoard === null -> primeiro precisa fazer a jogada normal para definir "ao redor"
+        if (tgt.step === 'play_normal_first') {
+          if (!isCellPlayableNormal(boardIdx, cellIdx)) {
+            showToast('Faça primeiro sua jogada normal em um tabuleiro aberto.');
+            return;
+          }
+          pub.boards[boardIdx][cellIdx] = player;
+          SoundFX.play('mark');
+          const trapCheck = await checkTrapTrigger(boardIdx, cellIdx, player);
+          if (trapCheck.triggered) {
+            const trapOwner = trapCheck.owner;
+            const bDefender = getOpponent(trapOwner);
+            const blocked = (trapOwner !== player)
+              ? await resolveAttackAgainstDefender(bDefender, [boardIdx], 'Explosivo')
+              : false;
+            if (!blocked) {
+              const blast = applyExplosiveBlast(pub.boards[boardIdx], cellIdx);
+              pub.boards[boardIdx] = blast.nextCells;
+              SoundFX.play('boom');
+              addPublicLog(`EXPLOSIVO detonou no tabuleiro ${SUB_BOARD_NAMES[boardIdx]}!`, 'important');
+            }
+          }
+          applyConquestChanges(pub.flooded ? pub.flooded.board : null);
+          if (pub.winner) {
+            appState.targeting = null;
+            syncOnlineStateIfHostOrSender();
+            render();
+            return;
+          }
+          tgt.data.playedBoard = boardIdx;
+          tgt.data.playedCell = cellIdx;
+          tgt.step = 'plant_trap_after';
+          render();
+          return;
+        }
+
+        if (tgt.step === 'plant_trap_before' || tgt.step === 'plant_trap_after') {
+          const refBoard = tgt.step === 'plant_trap_before' ? pub.activeSubBoard : tgt.data.playedBoard;
+          const neighbors = getNeighborSubBoards(refBoard);
+          if (!neighbors.includes(boardIdx)) {
+            showToast('Escolha uma casa vazia em um tabuleiro VIZINHO (ao redor).');
+            return;
+          }
+          if (pub.boards[boardIdx][cellIdx] !== null) {
+            showToast('A marca falsa deve ser plantada em uma casa vazia.');
+            return;
+          }
+          const sec = getMySecrets(player);
+          if (sec.fakeMarks.some(m => m.board === boardIdx && m.cell === cellIdx)) {
+            showToast('Você já tem uma marca falsa nessa casa.');
+            return;
+          }
+          sec.fakeMarks.push({ board: boardIdx, cell: cellIdx });
+          finalizeAbilitySpend(tgt);
+          addPublicLog(`${playerLabel(player)} ativou Explosivo (marca falsa oculta plantada).`, 'important');
+
+          if (tgt.step === 'plant_trap_after') {
+            pub.activeSubBoard = getNextActiveSubBoard(tgt.data.playedCell, pub.boardOwners, pub.boards);
+            addPublicLog(`${playerLabel(player)} marcou em ${SUB_BOARD_NAMES[tgt.data.playedBoard]} (${tgt.data.playedCell + 1}).`);
+            appState.targeting = null;
+            await advanceTurn();
+          } else {
+            appState.targeting = null;
+            syncOnlineStateIfHostOrSender();
+            render();
+          }
+        }
+      }
+    }
+
+    function finalizeAbilitySpend(tgt) {
+      const pub = appState.pub;
+      const player = pub.currentTurn;
+      pub.points[player] -= tgt.cost;
+      pub.abilityUsedThisTurn = true;
+      pub.lastAbility[player] = tgt.usedAbilityId; // 'joker' se usou Joker, para não copiar outro Joker
+    }
+
+    function canUseAbility(player, abilityId) {
+      const pub = appState.pub;
+      if (!pub || pub.winner || pub.adivinha) return { ok: false, reason: 'Indisponível agora.' };
+      if (pub.currentTurn !== player) return { ok: false, reason: 'Aguarde seu turno.' };
+      if (pub.mode === 'online' && appState.localRole !== player) return { ok: false, reason: 'Aguarde seu turno.' };
+      if (pub.abilityUsedThisTurn) return { ok: false, reason: 'Já usou 1 habilidade neste turno.' };
+      if (appState.targeting) return { ok: false, reason: 'Conclua ou cancele a seleção atual.' };
+
+      const opponent = getOpponent(player);
+      let actualId = abilityId;
+      let cost = ABILITY_LOOKUP[abilityId].cost;
+
+      if (abilityId === 'joker') {
+        const lastOpp = pub.lastAbility[opponent];
+        if (!lastOpp) return { ok: false, reason: 'Adversário ainda não usou habilidade.' };
+        if (lastOpp === 'joker') return { ok: false, reason: 'Joker não pode copiar outro Joker.' };
+        actualId = lastOpp;
+        cost = ABILITY_LOOKUP[lastOpp].cost + 2;
+      }
+
+      if (pub.points[player] < cost) {
+        return { ok: false, reason: `Precisa de ${cost} pts (você tem ${pub.points[player]}).` };
+      }
+
+      const sec = getMySecrets(player);
+
+      if (actualId === 'guarda_kamikaze') {
+        if (sec.guards.length >= 3) return { ok: false, reason: 'Limite de 3 guardas ativos atingido.' };
+      } else if (actualId === 'batalha_fluvial') {
+        if (pub.flooded && pub.flooded.owner === player) return { ok: false, reason: 'Você já possui 1 tabuleiro alagado.' };
+        if (getOpenSubBoards(pub.boardOwners, pub.boards).length === 0) return { ok: false, reason: 'Nenhum tabuleiro aberto disponível.' };
+      } else if (actualId === 'reorganizar') {
+        const hasFlood = pub.flooded && pub.flooded.owner === player;
+        if (sec.guards.length === 0 && !hasFlood) {
+          return { ok: false, reason: 'Nenhuma habilidade sua ativa (guarda ou alagamento).' };
+        }
+      } else if (actualId === 'disparo') {
+        const validBoards = pub.activeSubBoard !== null ? [pub.activeSubBoard] : getOpenSubBoards(pub.boardOwners, pub.boards);
+        const hasAnyMark = validBoards.some(b => pub.boards[b].some(c => c !== null));
+        if (!hasAnyMark) return { ok: false, reason: 'Nenhuma marca no tabuleiro atual.' };
+      } else if (actualId === 'ima') {
+        const hasEnemy = pub.boards.some(b => b.some(c => c === opponent));
+        const emptyCount = pub.boards.reduce((acc, b) => acc + b.filter(c => c === null).length, 0);
+        if (!hasEnemy) return { ok: false, reason: 'Nenhuma marca inimiga no tabuleiro.' };
+        if (emptyCount === 0) return { ok: false, reason: 'Sem espaços vazios disponíveis.' };
+      } else if (actualId === 'paradoxo_esponja') {
+        const hasOwn = pub.boards.some(b => b.some(c => c === player));
+        const hasEnemy = pub.boards.some(b => b.some(c => c === opponent));
+        if (!hasOwn || !hasEnemy) return { ok: false, reason: 'Precisa de 1 marca sua e 1 do rival.' };
+      } else if (actualId === 'explosivo') {
+        if (pub.activeSubBoard !== null) {
+          const neighbors = getNeighborSubBoards(pub.activeSubBoard);
+          const hasEmpty = neighbors.some(nb => pub.boards[nb].some(c => c === null));
+          if (!hasEmpty) return { ok: false, reason: 'Sem casas vazias nos tabuleiros vizinhos.' };
+        }
+      } else if (actualId === 'trem_demolicao') {
+        if (pub.trains[player]) return { ok: false, reason: 'Você já possui um Trem em andamento.' };
+      } else if (actualId === 'cara_ou_coroa') {
+        if (pub.turnCount[player] < pub.coinNextTurn[player]) {
+          return { ok: false, reason: `Disponível no seu turno ${pub.coinNextTurn[player]}.` };
+        }
+      } else if (actualId === 'adivinha') {
+        if (getOpenSubBoards(pub.boardOwners, pub.boards).length === 0) {
+          return { ok: false, reason: 'Nenhum tabuleiro aberto para conquistar.' };
+        }
+      }
+
+      return { ok: true, actualId, cost };
+    }
+
+    function activateAbility(abilityId) {
+      const pub = appState.pub;
+      const player = pub.currentTurn;
+      const check = canUseAbility(player, abilityId);
+      if (!check.ok) {
+        showToast(check.reason);
+        return;
+      }
+
+      const tgtMeta = {
+        usedAbilityId: abilityId,
+        actualAbilityId: check.actualId,
+        cost: check.cost,
+        step: '',
+        data: {}
+      };
+
+      const act = check.actualId;
+
+      if (act === 'guarda_kamikaze') {
+        const board = Math.floor(Math.random() * 9);
+        getMySecrets(player).guards.push(board);
+        finalizeAbilitySpend(tgtMeta);
+        SoundFX.play('block');
+        addPublicLog(`${playerLabel(player)} invocou uma habilidade secreta.`, 'important');
+        showToast(`Guarda kamikaze posicionado secretamente em ${SUB_BOARD_NAMES[board]}.`);
+        syncOnlineStateIfHostOrSender();
+        render();
+        return;
+      }
+
+      if (act === 'batalha_fluvial') {
+        tgtMeta.step = 'pick_open_subboard';
+        appState.targeting = tgtMeta;
+        render();
+        return;
+      }
+
+      if (act === 'reorganizar') {
+        appState.targeting = tgtMeta;
+        appState.pendingModal = 'reorg';
+        render();
+        return;
+      }
+
+      if (act === 'disparo') {
+        tgtMeta.step = 'pick_any_mark_in_active';
+        appState.targeting = tgtMeta;
+        render();
+        return;
+      }
+
+      if (act === 'ima') {
+        tgtMeta.step = 'pick_enemy_mark';
+        appState.targeting = tgtMeta;
+        render();
+        return;
+      }
+
+      if (act === 'paradoxo_esponja') {
+        tgtMeta.step = 'pick_own_mark';
+        appState.targeting = tgtMeta;
+        render();
+        return;
+      }
+
+      if (act === 'explosivo') {
+        tgtMeta.step = pub.activeSubBoard !== null ? 'plant_trap_before' : 'play_normal_first';
+        appState.targeting = tgtMeta;
+        render();
+        return;
+      }
+
+      if (act === 'death_queen') {
+        getMySecrets(player).deathQueens += 1;
+        finalizeAbilitySpend(tgtMeta);
+        SoundFX.play('mark');
+        addPublicLog(`${playerLabel(player)} preparou uma habilidade oculta.`, 'important');
+        showToast('Bomba remota Death Queen armada! Detone quando quiser no seu turno.');
+        syncOnlineStateIfHostOrSender();
+        render();
+        return;
+      }
+
+      if (act === 'trem_demolicao') {
+        finalizeAbilitySpend(tgtMeta);
+        pub.trains[player] = {
+          phase: 'charging',
+          chargeTurnsLeft: 3,
+          depositedThisTurn: 0,
+          storedPoints: 0,
+          roseIndex: 0,
+          rosePoints: []
+        };
+        SoundFX.play('conquest');
+        addPublicLog(`${playerLabel(player)} ativou o TREM DE DEMOLIÇÃO! (3 turnos para abastecer)`, 'important');
+        syncOnlineStateIfHostOrSender();
+        render();
+        return;
+      }
+
+      if (act === 'cara_ou_coroa') {
+        appState.targeting = tgtMeta;
+        appState.pendingModal = 'coin_choice';
+        render();
+        return;
+      }
+
+      if (act === 'adivinha') {
+        appState.targeting = tgtMeta;
+        appState.adivinhaInput = '';
+        appState.pendingModal = 'adivinha_setup';
+        render();
+      }
+    }
+
+    async function detonateDeathQueen() {
+      const pub = appState.pub;
+      const player = pub.currentTurn;
+      if (pub.mode === 'online' && appState.localRole !== player) return;
+      const sec = getMySecrets(player);
+      if (sec.deathQueens <= 0) return;
+
+      sec.deathQueens -= 1;
+      const targetBoard = Math.floor(Math.random() * 9);
+      const defender = getOpponent(player);
+
+      addPublicLog(`${playerLabel(player)} detonou DEATH QUEEN! Alvo sorteado: ${SUB_BOARD_NAMES[targetBoard]}!`, 'important');
+      const blocked = await resolveAttackAgainstDefender(defender, [targetBoard], 'Death Queen');
+      if (!blocked) {
+        pub.boards[targetBoard] = Array(9).fill(null);
+        // Remove marcas falsas daquele tabuleiro também
+        sec.fakeMarks = sec.fakeMarks.filter(m => m.board !== targetBoard);
+        if (pub.mode === 'local') {
+          const oppSec = getMySecrets(defender);
+          oppSec.fakeMarks = oppSec.fakeMarks.filter(m => m.board !== targetBoard);
+        }
+        if (pub.flooded && pub.flooded.board === targetBoard) {
+          pub.flooded = null;
+        }
+        if (pub.boardOwners[targetBoard] !== null) {
+          const prev = pub.boardOwners[targetBoard];
+          pub.boardOwners[targetBoard] = null;
+          pub.conquestTypes[targetBoard] = null;
+          addPublicLog(`Death Queen varreu o tabuleiro ${SUB_BOARD_NAMES[targetBoard]} e desfez a conquista de ${playerLabel(prev)}!`, 'important');
+        } else {
+          addPublicLog(`Death Queen eliminou todas as marcas de ${SUB_BOARD_NAMES[targetBoard]}!`, 'important');
+        }
+        SoundFX.play('boom');
+        if (pub.activeSubBoard !== null) {
+          pub.activeSubBoard = getNextActiveSubBoard(pub.activeSubBoard, pub.boardOwners, pub.boards);
+        }
+      }
+      syncOnlineStateIfHostOrSender();
+      render();
+    }
+
+    function depositTrainPoints(amount) {
+      const pub = appState.pub;
+      const player = pub.currentTurn;
+      if (pub.mode === 'online' && appState.localRole !== player) return;
+      const train = pub.trains[player];
+      if (!train || train.phase !== 'charging') return;
+
+      const maxLeftThisTurn = 10 - train.depositedThisTurn;
+      const maxTotalLeft = 30 - train.storedPoints;
+      const actual = Math.min(amount, maxLeftThisTurn, maxTotalLeft, pub.points[player]);
+      if (actual <= 0) {
+        showToast('Sem pontos suficientes ou limite de 10 pts neste turno atingido.');
+        return;
+      }
+
+      pub.points[player] -= actual;
+      train.depositedThisTurn += actual;
+      train.storedPoints += actual;
+      SoundFX.play('mark');
+      addPublicLog(`${playerLabel(player)} abasteceu o Trem com +${actual} pt(s) (Total: ${train.storedPoints}/30).`);
+      syncOnlineStateIfHostOrSender();
+      render();
+    }
+
+    function confirmReorganizar() {
+      const tgt = appState.targeting;
+      const pub = appState.pub;
+      const player = pub.currentTurn;
+      const sec = getMySecrets(player);
+
+      const newGuards = [];
+      for (let i = 0; i < sec.guards.length; i++) {
+        const sel = document.getElementById(`reorg-guard-${i}`);
+        if (sel) newGuards.push(parseInt(sel.value, 10));
+      }
+      if (newGuards.length === sec.guards.length) {
+        sec.guards = newGuards;
+      }
+
+      if (pub.flooded && pub.flooded.owner === player) {
+        const floodSel = document.getElementById('reorg-flood');
+        if (floodSel) {
+          const newBoard = parseInt(floodSel.value, 10);
+          if (isSubBoardOpen(pub.boardOwners[newBoard], pub.boards[newBoard])) {
+            pub.flooded.board = newBoard;
+            addPublicLog(`${playerLabel(player)} realocou o alagamento para ${SUB_BOARD_NAMES[newBoard]}.`, 'important');
+          }
+        }
+      }
+
+      finalizeAbilitySpend(tgt);
+      appState.targeting = null;
+      appState.pendingModal = null;
+      SoundFX.play('conquest');
+      addPublicLog(`${playerLabel(player)} usou Reorganizar.`, 'important');
+      syncOnlineStateIfHostOrSender();
+      render();
+    }
+
+    function playCoinFlip(playerChoice) {
+      const tgt = appState.targeting;
+      const pub = appState.pub;
+      const player = pub.currentTurn;
+      const opponent = getOpponent(player);
+      const outcome = Math.random() < 0.5 ? 'Cara' : 'Coroa';
+      const winner = outcome === playerChoice ? player : opponent;
+
+      finalizeAbilitySpend(tgt);
+      pub.coinNextTurn[player] = pub.turnCount[player] + 2;
+      pub.points[winner] += 2;
+
+      appState.targeting = null;
+      appState.pendingModal = 'coin_result';
+      appState.coinResultData = {
+        playerChoice,
+        outcome,
+        winner
+      };
+      SoundFX.play('conquest');
+      addPublicLog(`Cara ou coroa (${playerLabel(player)} escolheu ${playerChoice}): deu ${outcome}! ${playerLabel(winner)} ganhou +2 pontos!`, 'important');
+      syncOnlineStateIfHostOrSender();
+      render();
+    }
+
+    function submitAdivinhaCode() {
+      const code = appState.adivinhaInput.trim();
+      if (!/^\d{3}$/.test(code)) {
+        showToast('Digite exatamente 3 números de 0 a 9 (ex: 282).');
+        return;
+      }
+      const tgt = appState.targeting;
+      const pub = appState.pub;
+      const challenger = pub.currentTurn;
+      const defender = getOpponent(challenger);
+
+      finalizeAbilitySpend(tgt);
+      getMySecrets(challenger).adivinhaCode = code;
+      pub.adivinha = {
+        challenger,
+        defender,
+        guesses: [],
+        status: 'guessing'
+      };
+      appState.targeting = null;
+      appState.adivinhaInput = '';
+      addPublicLog(`${playerLabel(challenger)} lançou Adivinha?! ${playerLabel(defender)} tem 5 tentativas.`, 'important');
+
+      if (pub.mode === 'local') {
+        appState.pendingModal = null;
+        appState.screen = 'privacy';
+        appState.privacyContext = {
+          nextPlayer: defender,
+          title: `Desafio Adivinha? para ${playerLabel(defender)}`,
+          subtitle: 'Passe o dispositivo para o adversário tentar descobrir o código secreto de 3 dígitos (5 tentativas).',
+          onReveal: () => {
+            appState.screen = 'playing';
+            appState.pendingModal = 'adivinha_guess';
+            setBodyState('playing');
+          }
+        };
+        setBodyState('privacy');
+      } else {
+        appState.pendingModal = null;
+        syncOnlineStateIfHostOrSender();
+      }
+      render();
+    }
+
+    function submitAdivinhaGuess() {
+      const pub = appState.pub;
+      if (!pub || !pub.adivinha || pub.adivinha.status !== 'guessing') return;
+      const guess = appState.adivinhaInput.trim();
+      if (!/^\d{3}$/.test(guess)) {
+        showToast('Digite 3 números de 0 a 9.');
+        return;
+      }
+
+      if (pub.mode === 'online') {
+        // Envia palpite ao Lucker (challenger) para validar sem expor o código secreto!
+        appState.adivinhaInput = '';
+        sendPeerMessage({ type: 'ADIVINHA_GUESS', guess });
+        return;
+      }
+
+      // Modo Local: valida direto contra secrets do challenger
+      const challenger = pub.adivinha.challenger;
+      const secret = getMySecrets(challenger).adivinhaCode;
+      processAdivinhaGuessValidation(secret, guess);
+    }
+
+    function processAdivinhaGuessValidation(secret, guess) {
+      const pub = appState.pub;
+      const { hints, solved } = evaluateAdivinhaGuess(secret, guess);
+      pub.adivinha.guesses.push({ guess, hints });
+      appState.adivinhaInput = '';
+
+      if (solved) {
+        const defender = pub.adivinha.defender;
+        const challenger = pub.adivinha.challenger;
+        getMySecrets(challenger).adivinhaCode = null;
+        pub.adivinha = null;
+        SoundFX.play('block');
+        addPublicLog(`${playerLabel(defender)} acertou o código (${guess}) no Adivinha?! A partida continua.`, 'important');
+
+        if (pub.mode === 'local') {
+          appState.pendingModal = null;
+          appState.screen = 'privacy';
+          appState.privacyContext = {
+            nextPlayer: challenger,
+            title: `Volte para ${playerLabel(challenger)}`,
+            subtitle: `O adversário acertou o código! Passe o dispositivo de volta para ${playerLabel(challenger)} fazer sua jogada normal.`
+          };
+          setBodyState('privacy');
+        } else {
+          appState.pendingModal = null;
+          syncOnlineStateIfHostOrSender();
+        }
+        render();
+        return;
+      }
+
+      if (pub.adivinha.guesses.length >= 5) {
+        const challenger = pub.adivinha.challenger;
+        const defender = pub.adivinha.defender;
+        getMySecrets(challenger).adivinhaCode = null;
+        pub.adivinha.status = 'pick_board';
+        SoundFX.play('conquest');
+        addPublicLog(`${playerLabel(defender)} errou as 5 tentativas do Adivinha?! ${playerLabel(challenger)} conquistará 1 tabuleiro aberto!`, 'important');
+
+        if (pub.mode === 'local') {
+          appState.pendingModal = null;
+          appState.screen = 'privacy';
+          appState.privacyContext = {
+            nextPlayer: challenger,
+            title: `${playerLabel(challenger)} venceu o Adivinha?!`,
+            subtitle: 'O adversário errou as 5 tentativas. Passe o dispositivo para escolher 1 tabuleiro aberto para conquistar.',
+            onReveal: () => {
+              appState.screen = 'playing';
+              appState.targeting = { step: 'adivinha_pick_board' };
+              setBodyState('playing');
+            }
+          };
+          setBodyState('privacy');
+        } else {
+          appState.pendingModal = null;
+          if (appState.localRole === challenger) {
+            appState.targeting = { step: 'adivinha_pick_board' };
+          }
+          syncOnlineStateIfHostOrSender();
+        }
+        render();
+        return;
+      }
+
+      if (pub.mode === 'online') {
+        syncOnlineStateIfHostOrSender();
+      }
+      render();
+    }
+
+    /* ========================================================================
+       8. MULTIPLAYER ONLINE VIA PEERJS (SINCRONIZANDO APENAS ESTADO PÚBLICO)
+       ======================================================================== */
+    function generateShortRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = '';
+      for (let i = 0; i < 5; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function peerIdFromCode(code) {
+      return 'jvdestruicao-sala-' + code.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    }
+
+    function cleanupPeer() {
+      if (appState.conn) {
+        try { appState.conn.close(); } catch (e) {}
+        appState.conn = null;
+      }
+      if (appState.peer) {
+        try { appState.peer.destroy(); } catch (e) {}
+        appState.peer = null;
+      }
+      appState.onlineStatus = 'idle';
+      appState.onlineError = '';
+      appState.roomCode = '';
+    }
+
+    function createOnlineRoom() {
+      if (typeof Peer === 'undefined') {
+        showToast('Biblioteca PeerJS indisponível. Verifique sua conexão.');
+        return;
+      }
+      cleanupPeer();
+      const code = generateShortRoomCode();
+      appState.roomCode = code;
+      appState.onlineRole = 'host';
+      appState.localRole = 'X';
+      appState.onlineStatus = 'waiting';
+      appState.onlineError = '';
+      render();
+
+      const peer = new Peer(peerIdFromCode(code));
+      appState.peer = peer;
+
+      peer.on('open', () => {
+        appState.onlineStatus = 'waiting';
+        render();
+      });
+
+      peer.on('connection', (conn) => {
+        appState.conn = conn;
+        setupPeerConnection(conn);
+      });
+
+      peer.on('error', (err) => {
+        appState.onlineStatus = 'error';
+        appState.onlineError = 'Erro na conexão PeerJS: ' + (err.type || err.message);
+        render();
+      });
+    }
+
+    function joinOnlineRoom(inputCode) {
+      if (typeof Peer === 'undefined') {
+        showToast('Biblioteca PeerJS indisponível. Verifique sua conexão.');
+        return;
+      }
+      const clean = (inputCode || '').trim().toUpperCase().replace(/[^A-Z0-9]/g, '');
+      if (clean.length < 4) {
+        showToast('Informe o código da sala para entrar.');
+        return;
+      }
+      cleanupPeer();
+      appState.roomCode = clean;
+      appState.onlineRole = 'guest';
+      appState.localRole = 'O';
+      appState.onlineStatus = 'connecting';
+      appState.onlineError = '';
+      render();
+
+      const peer = new Peer();
+      appState.peer = peer;
+
+      peer.on('open', () => {
+        const conn = peer.connect(peerIdFromCode(clean), { reliable: true });
+        appState.conn = conn;
+        setupPeerConnection(conn);
+      });
+
+      peer.on('error', (err) => {
+        appState.onlineStatus = 'error';
+        appState.onlineError = 'Não foi possível conectar à sala (' + (err.type || 'erro') + ').';
+        render();
+      });
+    }
+
+    function setupPeerConnection(conn) {
+      conn.on('open', () => {
+        appState.onlineStatus = 'connected';
+        if (appState.onlineRole === 'guest') {
+          sendPeerMessage({
+            type: 'GUEST_JOINED',
+            guardian: appState.selectedGuardians.O
+          });
+        }
+        render();
+      });
+
+      conn.on('data', (msg) => {
+        handlePeerMessage(msg);
+      });
+
+      conn.on('close', () => {
+        if (appState.screen === 'playing' || appState.screen === 'gameover') {
+          showToast('O adversário desconectou da sala.');
+        }
+        appState.onlineStatus = 'error';
+        appState.onlineError = 'Conexão encerrada.';
+        render();
+      });
+    }
+
+    function sendPeerMessage(msg) {
+      if (appState.conn && appState.conn.open) {
+        appState.conn.send(msg);
+      }
+    }
+
+    function syncOnlineStateIfHostOrSender() {
+      if (!appState.pub || appState.pub.mode !== 'online') return;
+      // Apenas o estado PÚBLICO é transmitido! appState.secrets NUNCA sai deste navegador.
+      sendPeerMessage({
+        type: 'SYNC_PUBLIC',
+        pub: appState.pub
+      });
+    }
+
+    function handlePeerMessage(msg) {
+      if (!msg || typeof msg !== 'object') return;
+
+      if (msg.type === 'GUEST_JOINED' && appState.onlineRole === 'host') {
+        // Inicia a partida automaticamente com o guardião do Host (X) e do Convidado (O)
+        const gX = appState.selectedGuardians.X;
+        const gO = GUARDIANS[msg.guardian] ? msg.guardian : 'destruidor';
+        startMatch('online', gX, gO);
+        syncOnlineStateIfHostOrSender();
+        return;
+      }
+
+      if (msg.type === 'SYNC_PUBLIC') {
+        appState.pub = msg.pub;
+        appState.targeting = null;
+        if (appState.pub.winner) {
+          appState.screen = 'gameover';
+          setBodyState('gameover');
+        } else {
+          appState.screen = 'playing';
+          setBodyState('playing');
+          if (appState.pub.adivinha) {
+            if (appState.pub.adivinha.status === 'guessing' && appState.pub.adivinha.defender === appState.localRole) {
+              appState.pendingModal = 'adivinha_guess';
+            } else if (appState.pub.adivinha.status === 'pick_board' && appState.pub.adivinha.challenger === appState.localRole) {
+              appState.pendingModal = null;
+              appState.targeting = { step: 'adivinha_pick_board' };
+            } else {
+              appState.pendingModal = null;
+            }
+          } else if (appState.pendingModal === 'adivinha_guess') {
+            appState.pendingModal = null;
+          }
+        }
+        render();
+        return;
+      }
+
+      if (msg.type === 'CHECK_GUARD') {
+        handleIncomingGuardCheck(msg);
+        return;
+      }
+
+      if (msg.type === 'GUARD_RESULT') {
+        if (appState.pendingOnlineResolve && appState.pendingOnlineResolve.reqId === msg.reqId) {
+          const { resolve } = appState.pendingOnlineResolve;
+          appState.pendingOnlineResolve = null;
+          if (msg.blocked && msg.blockedBoard !== null) {
+            addPublicLog(`Um Guarda Kamikaze do adversário bloqueou o ataque no tabuleiro ${SUB_BOARD_NAMES[msg.blockedBoard]} e morreu!`, 'important');
+          }
+          resolve(Boolean(msg.blocked));
+        }
+        return;
+      }
+
+      if (msg.type === 'CHECK_TRAP') {
+        const mySec = appState.secrets[appState.localRole];
+        const idx = mySec.fakeMarks.findIndex(m => m.board === msg.board && m.cell === msg.cell);
+        let triggered = false;
+        if (idx !== -1) {
+          mySec.fakeMarks.splice(idx, 1);
+          triggered = true;
+        }
+        sendPeerMessage({
+          type: 'TRAP_RESULT',
+          reqId: msg.reqId,
+          triggered,
+          owner: appState.localRole
+        });
+        return;
+      }
+
+      if (msg.type === 'TRAP_RESULT') {
+        if (appState.pendingOnlineResolve && appState.pendingOnlineResolve.reqId === msg.reqId) {
+          const { resolve } = appState.pendingOnlineResolve;
+          appState.pendingOnlineResolve = null;
+          resolve({ triggered: Boolean(msg.triggered), owner: msg.owner });
+        }
+        return;
+      }
+
+      if (msg.type === 'ADIVINHA_GUESS') {
+        const pub = appState.pub;
+        if (!pub || !pub.adivinha) return;
+        if (pub.adivinha.challenger !== appState.localRole) return;
+        const secret = getMySecrets(appState.localRole).adivinhaCode;
+        if (!secret) return;
+        processAdivinhaGuessValidation(secret, msg.guess);
+      }
+    }
+
+    /* ========================================================================
+       9. CONTROLE DE INÍCIO, REINÍCIO E DOWNLOAD DO HTML
+       ======================================================================== */
+    function startMatch(mode, gX, gO, skipInitialPrivacy = false) {
+      appState.pub = createInitialPublicState(gX, gO, mode);
+      appState.secrets = {
+        X: createEmptySecrets(),
+        O: createEmptySecrets()
+      };
+      appState.targeting = null;
+      appState.pendingModal = null;
+      appState.coinResultData = null;
+
+      if (mode === 'local' && !skipInitialPrivacy) {
+        appState.screen = 'privacy';
+        appState.privacyContext = {
+          nextPlayer: 'X',
+          title: 'Vez de Jogador 1 (X)',
+          subtitle: 'Certifique-se de que apenas o Jogador 1 está olhando para a tela para manter seus segredos protegidos.'
+        };
+        setBodyState('privacy');
+      } else {
+        appState.screen = 'playing';
+        setBodyState('playing');
+      }
+      render();
+    }
+
+    function returnToMenu() {
+      cleanupPeer();
+      appState.pub = null;
+      appState.targeting = null;
+      appState.pendingModal = null;
+      appState.screen = 'title';
+      setBodyState('title');
+      render();
+    }
+
+    function downloadSelfContainedHTML() {
+      // Clona o documento e limpa qualquer DOM dinâmico em #app para gerar o index.html limpo e autossuficiente
+      const clone = document.documentElement.cloneNode(true);
+      const cloneApp = clone.querySelector('#app');
+      if (cloneApp) cloneApp.innerHTML = '';
+      const cloneBody = clone.querySelector('body');
+      if (cloneBody) cloneBody.setAttribute('data-state', 'title');
+      // Remove eventuais scripts injetados pelo Vite em dev
+      clone.querySelectorAll('script[src*="/@vite"], script[type="module"][src*="vite"]').forEach(s => s.remove());
+
+      const htmlContent = '<!doctype html>\n' + clone.outerHTML;
+      const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'index.html';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('Arquivo index.html baixado com sucesso!');
+    }
+
+    /* ========================================================================
+       10. RENDERIZAÇÃO DA INTERFACE (PT-BR)
+       ======================================================================== */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderBrandEmblemSVG() {
+      return `
+        <svg width="26" height="26" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="24" height="24" rx="5" fill="#1C222D" stroke="#F59E0B" stroke-width="1.8"/>
+          <path d="M10 4V24M18 4V24M4 10H24M4 18H24" stroke="rgba(255,255,255,0.22)" stroke-width="1.3"/>
+          <path d="M5.5 5.5L8.5 8.5M8.5 5.5L5.5 8.5" stroke="#F43F5E" stroke-width="1.8" stroke-linecap="round"/>
+          <circle cx="21" cy="21" r="2.2" stroke="#38BDF8" stroke-width="1.8"/>
+          <path d="M14 11.5L16.5 14L14 16.5L11.5 14Z" fill="#F59E0B"/>
+        </svg>
+      `;
+    }
+
+    function renderHeroBoardSVG() {
+      return `
+        <svg width="260" height="260" viewBox="0 0 260 260" fill="none" aria-label="Ilustração tática do tabuleiro supremo 3 por 3">
+          <rect x="8" y="8" width="244" height="244" rx="14" fill="#121720" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+          <line x1="90" y1="16" x2="90" y2="244" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+          <line x1="170" y1="16" x2="170" y2="244" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+          <line x1="16" y1="90" x2="244" y2="90" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+          <line x1="16" y1="170" x2="244" y2="170" stroke="rgba(255,255,255,0.14)" stroke-width="2"/>
+          <rect x="96" y="96" width="68" height="68" rx="8" fill="rgba(245,158,11,0.12)" stroke="#F59E0B" stroke-width="2"/>
+          <path d="M32 32L68 68M68 32L32 68" stroke="#F43F5E" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="208" cy="50" r="18" stroke="#38BDF8" stroke-width="6"/>
+          <path d="M192 192L224 224M224 192L192 224" stroke="#F43F5E" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="50" cy="208" r="18" stroke="#38BDF8" stroke-width="6"/>
+          <polygon points="130,112 135,125 148,130 135,135 130,148 125,135 112,130 125,125" fill="#F59E0B"/>
+        </svg>
+      `;
+    }
+
+    function formatPts(n) {
+      return `${n} ${n === 1 ? 'pt' : 'pts'}`;
+    }
+
+    function renderTopBar() {
+      const inGame = appState.screen === 'playing' || appState.screen === 'privacy' || appState.screen === 'gameover';
+      return `
+        <header class="topbar">
+          <div class="brand">
+            ${renderBrandEmblemSVG()}
+            <span>Jogo da Velha de Destruição</span>
+          </div>
+          <div class="topbar-actions">
+            <button type="button" class="btn btn-sm btn-ghost" id="btn-toggle-mute" aria-label="${SoundFX.muted ? 'Ativar som' : 'Silenciar som'}">
+              ${SoundFX.muted ? 'Som: Off' : 'Som: On'}
+            </button>
+            <button type="button" class="btn btn-sm btn-ghost" id="btn-open-rules">Regras</button>
+            <button type="button" class="btn btn-sm btn-secondary" id="btn-download-html">Baixar HTML</button>
+            ${inGame ? `<button type="button" class="btn btn-sm btn-danger" id="btn-exit-match" aria-label="Sair da partida">Sair</button>` : ''}
+          </div>
+        </header>
+      `;
+    }
+
+    function renderTitleScreen() {
+      const mode = appState.menuMode;
+      const guardianIds = Object.keys(GUARDIANS);
+
+      const renderGuardianPicker = (playerKey, label) => `
+        <div class="player-setup-col">
+          <h2><span class="mark-dot ${playerKey.toLowerCase()}">${playerKey}</span> ${label}</h2>
+          <div class="guardian-grid">
+            ${guardianIds.map(id => {
+              const g = GUARDIANS[id];
+              const isSelected = appState.selectedGuardians[playerKey] === id;
+              const selClass = isSelected ? (playerKey === 'X' ? 'selected-x' : 'selected-o') : '';
+              return `
+                <button type="button" class="guardian-card ${selClass}" data-pick-guardian="${playerKey}:${id}" aria-pressed="${isSelected}">
+                  <div class="guardian-card-head">
+                    <span class="guardian-name">${g.name}</span>
+                    <span class="guardian-focus">${g.focus}</span>
+                  </div>
+                  <div class="guardian-skills-mini">
+                    ${g.abilities.map(a => `${a.name} (${formatPts(a.cost)})`).join(' · ')}
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      return `
+        ${renderTopBar()}
+        <main class="menu-shell">
+          <section class="hero-block">
+            <div class="hero-copy">
+              <h1>Jogo da Velha de Destruição</h1>
+              <p>
+                Variante tática do Jogo da Velha Supremo. Conquiste tabuleiros menores para fechar três em linha no tabuleiro grande, acumule pontos e use habilidades de guardiões para defender, mover, explodir ou apostar.
+              </p>
+              <div class="hero-meta">
+                <span>9 sub-tabuleiros (81 casas)</span>
+                <span aria-hidden="true">·</span>
+                <span>+1 pt por turno</span>
+                <span aria-hidden="true">·</span>
+                <span>+3 pts por conquista</span>
+                <span aria-hidden="true">·</span>
+                <span>4 Guardiões exclusivos</span>
+              </div>
+            </div>
+            <div class="hero-visual">
+              ${renderHeroBoardSVG()}
+              <span style="font-size:13px; color:var(--text-secondary);">Segredos isolados por jogador em ambos os modos</span>
+            </div>
+          </section>
+
+          <section class="setup-panel" aria-label="Configuração da partida">
+            <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap;">
+              <div class="mode-tabs" role="tablist" aria-label="Modo de jogo">
+                <button type="button" role="tab" aria-selected="${mode === 'local'}" class="mode-tab ${mode === 'local' ? 'active' : ''}" id="tab-mode-local">
+                  Local (Mesmo Dispositivo)
+                </button>
+                <button type="button" role="tab" aria-selected="${mode === 'online'}" class="mode-tab ${mode === 'online' ? 'active' : ''}" id="tab-mode-online">
+                  Online (Código de Sala)
+                </button>
+              </div>
+              <span style="font-size:13px; color:var(--text-secondary);">
+                ${mode === 'local'
+                  ? 'Tela de privacidade entre turnos protege guardas, marcas falsas, bombas e código do Adivinha?.'
+                  : 'Conexão direta via PeerJS: apenas o tabuleiro público é sincronizado; segredos ficam locais.'}
+              </span>
+            </div>
+
+            ${mode === 'local' ? `
+              <div class="guardian-columns">
+                ${renderGuardianPicker('X', 'Jogador 1 (X) — Escolher Guardião')}
+                ${renderGuardianPicker('O', 'Jogador 2 (O) — Escolher Guardião')}
+              </div>
+              <div class="setup-footer">
+                <span style="font-size:13px; color:var(--text-secondary);">
+                  Ambos os jogadores podem escolher qualquer guardião, inclusive o mesmo.
+                </span>
+                <button type="button" class="btn btn-primary" id="btn-start-local" data-start="true">
+                  Iniciar Partida Local
+                </button>
+              </div>
+            ` : `
+              <div class="guardian-columns" style="grid-template-columns: 1fr;">
+                <div class="player-setup-col">
+                  <h2>Escolha o seu Guardião para jogar Online</h2>
+                  <div class="guardian-grid" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
+                    ${guardianIds.map(id => {
+                      const g = GUARDIANS[id];
+                      const activeId = appState.selectedGuardians.X;
+                      const isSelected = activeId === id;
+                      return `
+                        <button type="button" class="guardian-card ${isSelected ? 'selected-x' : ''}" data-pick-online-guardian="${id}" aria-pressed="${isSelected}">
+                          <div class="guardian-card-head">
+                            <span class="guardian-name">${g.name}</span>
+                            <span class="guardian-focus">${g.focus}</span>
+                          </div>
+                          <div class="guardian-skills-mini">
+                            ${g.abilities.map(a => `${a.name} (${formatPts(a.cost)})`).join(' · ')}
+                          </div>
+                        </button>
+                      `;
+                    }).join('')}
+                  </div>
+                </div>
+              </div>
+
+              <div class="online-box">
+                <div class="online-panel">
+                  <h3>Criar Sala (Jogador 1 · X)</h3>
+                  <p>Gere um código de convite e envie para o seu adversário conectar pelo navegador dele.</p>
+                  <button type="button" class="btn btn-primary" id="btn-create-room" ${appState.onlineStatus === 'waiting' ? 'disabled' : ''}>
+                    ${appState.onlineStatus === 'waiting' ? 'Aguardando adversário...' : 'Gerar Código de Sala'}
+                  </button>
+                  ${appState.roomCode && appState.onlineRole === 'host' ? `
+                    <div class="room-code-display">
+                      <div>
+                        <div style="font-size:11px; color:var(--text-secondary);">Código da sala</div>
+                        <div class="room-code-value">${appState.roomCode}</div>
+                      </div>
+                      <button type="button" class="btn btn-sm btn-secondary" id="btn-copy-code">Copiar Código</button>
+                    </div>
+                  ` : ''}
+                </div>
+
+                <div class="online-panel">
+                  <h3>Entrar em Sala (Jogador 2 · O)</h3>
+                  <p>Digite o código enviado pelo criador da sala para iniciar a partida online.</p>
+                  <div class="input-row">
+                    <label for="input-room-code" style="position:absolute; width:1px; height:1px; overflow:hidden;">Código da sala</label>
+                    <input type="text" id="input-room-code" class="text-input" placeholder="Ex: A7K9P" maxlength="8" value="${escapeHtml(appState.onlineRole === 'guest' ? appState.roomCode : '')}" />
+                    <button type="button" class="btn btn-secondary" id="btn-join-room" ${appState.onlineStatus === 'connecting' ? 'disabled' : ''}>
+                      ${appState.onlineStatus === 'connecting' ? 'Conectando...' : 'Entrar'}
+                    </button>
+                  </div>
+                  ${appState.onlineError ? `<p style="color:#fca5a5; font-size:12.5px;">${escapeHtml(appState.onlineError)}</p>` : ''}
+                </div>
+              </div>
+            `}
+          </section>
+        </main>
+      `;
+    }
+
+    function renderGameScreen() {
+      const pub = appState.pub;
+      const viewer = getViewerPlayer();
+      const myGuardian = GUARDIANS[pub.guardians[viewer]];
+      const isMyTurn = pub.currentTurn === viewer && !pub.winner && !pub.adivinha;
+      const mySecrets = getMySecrets(viewer);
+      const myTrain = pub.trains[viewer];
+
+      const renderPlayerCard = (p) => {
+        const g = GUARDIANS[pub.guardians[p]];
+        const isCurrent = pub.currentTurn === p && !pub.winner;
+        const conquests = pub.boardOwners.filter(o => o === p).length;
+        const activeClass = isCurrent ? (p === 'X' ? 'active-x' : 'active-o') : '';
+        const youTag = pub.mode === 'online' ? (appState.localRole === p ? ' · Você' : ' · Rival') : '';
+        return `
+          <div class="player-card ${activeClass}">
+            <div class="player-card-top">
+              <div class="player-identity">
+                <span class="mark-dot ${p.toLowerCase()}">${p}</span>
+                <span>${p === 'X' ? 'Jogador 1' : 'Jogador 2'}${youTag}</span>
+              </div>
+              <div class="player-pts tabular">${formatPts(pub.points[p])}</div>
+            </div>
+            <div class="player-subline">
+              <span>${g.name} · Turno ${pub.turnCount[p]}</span>
+              <span class="tabular">${conquests} tab.</span>
+            </div>
+          </div>
+        `;
+      };
+
+      const renderAbilities = () => {
+        return myGuardian.abilities.map(ab => {
+          const check = canUseAbility(viewer, ab.id);
+          let labelCost = formatPts(ab.cost);
+          let extraDesc = ab.short;
+          if (ab.id === 'joker') {
+            const oppLast = pub.lastAbility[getOpponent(viewer)];
+            if (oppLast && oppLast !== 'joker') {
+              const targetAb = ABILITY_LOOKUP[oppLast];
+              labelCost = formatPts(targetAb.cost + 2);
+              extraDesc = `Copia "${targetAb.name}" (${targetAb.cost} + 2 pts). ${targetAb.short}`;
+            }
+          }
+          const isSelected = appState.targeting && appState.targeting.usedAbilityId === ab.id;
+          return `
+            <button type="button" class="ability-btn ${isSelected ? 'selected' : ''}" data-use-ability="${ab.id}" ${check.ok ? '' : 'disabled'} title="${escapeHtml(ab.detail)}">
+              <div class="ability-head">
+                <span class="ability-title">${ab.name}</span>
+                <span class="ability-cost tabular">${labelCost}</span>
+              </div>
+              <div class="ability-desc">${extraDesc}</div>
+              ${!check.ok && isMyTurn ? `<div class="ability-reason">${escapeHtml(check.reason)}</div>` : ''}
+            </button>
+          `;
+        }).join('');
+      };
+
+      const renderSecretBox = () => {
+        const guardsStr = mySecrets.guards.length > 0
+          ? mySecrets.guards.map(b => SUB_BOARD_NAMES[b]).join(', ')
+          : 'Nenhum';
+        const trapsStr = mySecrets.fakeMarks.length > 0
+          ? mySecrets.fakeMarks.map(m => `${SUB_BOARD_NAMES[m.board]} (casa ${m.cell + 1})`).join(', ')
+          : 'Nenhuma';
+
+        return `
+          <div class="secret-box">
+            <div class="secret-box-title">
+              <span>Seus Segredos (${playerLabel(viewer)})</span>
+              <span style="font-size:11px; opacity:0.85;">Oculto do rival</span>
+            </div>
+            <div class="secret-item"><strong>Guardas kamikaze (${mySecrets.guards.length}/3):</strong> ${escapeHtml(guardsStr)}</div>
+            <div class="secret-item"><strong>Marcas falsas:</strong> ${escapeHtml(trapsStr)}</div>
+            <div class="secret-item">
+              <strong>Bombas Death Queen:</strong> <span class="tabular">${mySecrets.deathQueens}</span> armada(s)
+              ${mySecrets.deathQueens > 0 && isMyTurn && !appState.targeting ? `
+                <div style="margin-top:6px;">
+                  <button type="button" class="btn btn-sm btn-danger" id="btn-detonate-dq" style="width:100%;">
+                    Detonar Death Queen Agora
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      };
+
+      const renderTrainBox = (p) => {
+        const tr = pub.trains[p];
+        if (!tr) return '';
+        const isOwnerAndTurn = p === viewer && isMyTurn;
+        return `
+          <div class="train-box">
+            <div style="display:flex; justify-content:space-between; font-weight:700; color:#fdba74;">
+              <span>Trem de Demolição (${p})</span>
+              <span class="tabular">${tr.storedPoints}/30 pts</span>
+            </div>
+            ${tr.phase === 'charging' ? `
+              <div>Fase de carga: ${tr.chargeTurnsLeft} turno(s) restante(s) · Neste turno: <span class="tabular">${tr.depositedThisTurn}/10</span></div>
+              ${isOwnerAndTurn ? `
+                <div class="train-controls">
+                  <button type="button" class="btn btn-sm btn-secondary" data-train-add="1" ${pub.points[p] < 1 || tr.depositedThisTurn >= 10 || tr.storedPoints >= 30 ? 'disabled' : ''}>+1 pt</button>
+                  <button type="button" class="btn btn-sm btn-secondary" data-train-add="5" ${pub.points[p] < 5 || tr.depositedThisTurn >= 10 || tr.storedPoints >= 30 ? 'disabled' : ''}>+5 pts</button>
+                  <button type="button" class="btn btn-sm btn-primary" data-train-add="10" ${pub.points[p] < 1 ? 'disabled' : ''}>Máx. no Turno</button>
+                </div>
+              ` : ''}
+            ` : `
+              <div>Rosa dos Ventos: ${tr.rosePoints.length}/${tr.storedPoints} cargas soltas (3 por turno). Explodirá ao completar!</div>
+            `}
+          </div>
+        `;
+      };
+
+      const renderTargetingBanner = () => {
+        const tgt = appState.targeting;
+        if (!tgt) return '';
+        let msg = '';
+        if (tgt.step === 'pick_open_subboard') msg = 'Batalha fluvial: clique em um tabuleiro ABERTO destacado em verde para alagá-lo.';
+        else if (tgt.step === 'pick_any_mark_in_active') msg = 'Disparo: clique em qualquer marca dentro do tabuleiro válido atual para removê-la.';
+        else if (tgt.step === 'pick_enemy_mark' && tgt.actualAbilityId === 'ima') msg = 'Imã (1/2): clique em 1 marca do adversário que deseja mover.';
+        else if (tgt.step === 'pick_dest_empty') msg = 'Imã (2/2): clique em uma casa VAZIA de outro tabuleiro para colocar a marca.';
+        else if (tgt.step === 'pick_own_mark') msg = 'Paradoxo da esponja (1/2): clique em 1 marca SUA.';
+        else if (tgt.step === 'pick_enemy_mark' && tgt.actualAbilityId === 'paradoxo_esponja') msg = 'Paradoxo da esponja (2/2): clique em 1 marca do ADVERSÁRIO.';
+        else if (tgt.step === 'play_normal_first') msg = 'Explosivo (1/2): faça primeiro sua jogada normal em um tabuleiro aberto.';
+        else if (tgt.step === 'plant_trap_before' || tgt.step === 'plant_trap_after') msg = 'Explosivo: clique em uma casa vazia de um tabuleiro VIZINHO (ao redor) para plantar a marca falsa.';
+        else if (tgt.step === 'adivinha_pick_board') msg = 'Adivinha? vencido! Clique em um tabuleiro ABERTO para conquistá-lo (+3 pts).';
+
+        const canCancel = tgt.step !== 'plant_trap_after' && tgt.step !== 'adivinha_pick_board';
+        return `
+          <div class="action-mode-bar" role="status">
+            <span>${escapeHtml(msg)}</span>
+            ${canCancel ? `<button type="button" class="btn btn-sm btn-secondary" id="btn-cancel-targeting">Cancelar</button>` : ''}
+          </div>
+        `;
+      };
+
+      const renderTurnBanner = () => {
+        let title = pub.winner
+          ? (pub.winner === 'draw' ? 'Partida Empatada' : `Vitória de ${playerLabel(pub.winner)}!`)
+          : `Turno ${pub.globalTurn} · Vez de ${playerLabel(pub.currentTurn)}`;
+
+        let hint = '';
+        if (pub.winner) {
+          hint = 'Jogo encerrado.';
+        } else if (pub.adivinha) {
+          hint = pub.adivinha.status === 'guessing'
+            ? `Aguardando ${playerLabel(pub.adivinha.defender)} responder ao Adivinha?.`
+            : `${playerLabel(pub.adivinha.challenger)} deve escolher 1 tabuleiro aberto para conquistar.`;
+        } else if (pub.mode === 'online' && pub.currentTurn !== appState.localRole) {
+          hint = 'Aguardando a jogada do adversário online...';
+        } else if (pub.activeSubBoard !== null) {
+          hint = `Jogue no tabuleiro ${SUB_BOARD_NAMES[pub.activeSubBoard]} (ou use 1 habilidade antes).`;
+        } else {
+          hint = 'Jogada livre: escolha qualquer tabuleiro aberto (ou use 1 habilidade antes).';
+        }
+
+        return `
+          <div class="turn-banner">
+            <div class="turn-info">
+              <div class="turn-main" style="color:${pub.currentTurn === 'X' ? 'var(--x-color)' : 'var(--o-color)'}">${title}</div>
+              <div class="turn-hint">${hint}</div>
+            </div>
+            <div style="font-size:12.5px; color:var(--text-secondary);">
+              ${pub.abilityUsedThisTurn ? 'Habilidade usada neste turno' : '1 habilidade disponível neste turno'}
+            </div>
+          </div>
+        `;
+      };
+
+      const renderSubBoard = (bIdx) => {
+        const owner = pub.boardOwners[bIdx];
+        const cType = pub.conquestTypes[bIdx];
+        const cells = pub.boards[bIdx];
+        const isFlooded = pub.flooded && pub.flooded.board === bIdx;
+        const isOpen = isSubBoardOpen(owner, cells);
+        const tgt = appState.targeting;
+
+        const isNormalPlayable = !tgt && isMyTurn && isOpen && (pub.activeSubBoard === null || pub.activeSubBoard === bIdx);
+        const isExplosivoStep1 = tgt && tgt.step === 'play_normal_first' && isOpen && (pub.activeSubBoard === null || pub.activeSubBoard === bIdx);
+
+        // Botão de seleção de tabuleiro inteiro (Batalha fluvial / Adivinha conquista)
+        let selectOverlayBtn = '';
+        if (tgt && tgt.step === 'pick_open_subboard' && isOpen) {
+          selectOverlayBtn = `<button type="button" class="sub-board-select-btn" data-select-subboard="${bIdx}" aria-label="Alagar tabuleiro ${SUB_BOARD_NAMES[bIdx]}">Alagar</button>`;
+        } else if (tgt && tgt.step === 'adivinha_pick_board' && isOpen) {
+          selectOverlayBtn = `<button type="button" class="sub-board-select-btn" data-select-subboard="${bIdx}" aria-label="Conquistar tabuleiro ${SUB_BOARD_NAMES[bIdx]}">Conquistar</button>`;
+        }
+
+        // Badges do sub-tabuleiro (apenas guardas do viewer atual!)
+        const guardCountHere = mySecrets.guards.filter(g => g === bIdx).length;
+        const badges = [];
+        if (guardCountHere > 0) badges.push(`<span class="mini-tag guard" title="Seu Guarda kamikaze oculto aqui">G×${guardCountHere}</span>`);
+        if (isFlooded) badges.push(`<span class="mini-tag flood" title="Tabuleiro alagado (${pub.flooded.turnsLeft} turnos)">Água ${pub.flooded.turnsLeft}t</span>`);
+        if (cType === 'adivinha') badges.push(`<span class="mini-tag adivinha" title="Conquistado por Adivinha? (só cai com Death Queen ou Trem)">Adivinha</span>`);
+
+        const classes = ['sub-board'];
+        if (isNormalPlayable || isExplosivoStep1) classes.push('playable');
+        if (isFlooded) classes.push('flooded');
+        if (owner === 'X') classes.push('won-x');
+        if (owner === 'O') classes.push('won-o');
+
+        // Pontos da rosa dos ventos do trem de qualquer jogador
+        const roseHere = new Set();
+        ['X', 'O'].forEach(p => {
+          const tr = pub.trains[p];
+          if (tr && tr.rosePoints) {
+            tr.rosePoints.forEach(pt => { if (pt.board === bIdx) roseHere.add(pt.cell); });
+          }
+        });
+
+        const cellHtml = cells.map((mark, cIdx) => {
+          const hasSecretTrap = mySecrets.fakeMarks.some(m => m.board === bIdx && m.cell === cIdx);
+          const hasRose = roseHere.has(cIdx);
+
+          let clickable = false;
+          let targetHighlight = false;
+
+          if (tgt) {
+            const act = tgt.actualAbilityId;
+            if (act === 'disparo') {
+              const validB = pub.activeSubBoard !== null ? [pub.activeSubBoard] : getOpenSubBoards(pub.boardOwners, pub.boards);
+              if (validB.includes(bIdx) && mark !== null) { clickable = true; targetHighlight = true; }
+            } else if (act === 'ima' && tgt.step === 'pick_enemy_mark') {
+              if (mark === getOpponent(viewer)) { clickable = true; targetHighlight = true; }
+            } else if (act === 'ima' && tgt.step === 'pick_dest_empty') {
+              if (bIdx !== tgt.data.srcBoard && mark === null) { clickable = true; targetHighlight = true; }
+            } else if (act === 'paradoxo_esponja' && tgt.step === 'pick_own_mark') {
+              if (mark === viewer) { clickable = true; targetHighlight = true; }
+            } else if (act === 'paradoxo_esponja' && tgt.step === 'pick_enemy_mark') {
+              if (mark === getOpponent(viewer)) { clickable = true; targetHighlight = true; }
+            } else if (act === 'explosivo' && tgt.step === 'play_normal_first') {
+              if (isCellPlayableNormal(bIdx, cIdx)) clickable = true;
+            } else if (act === 'explosivo' && (tgt.step === 'plant_trap_before' || tgt.step === 'plant_trap_after')) {
+              const refB = tgt.step === 'plant_trap_before' ? pub.activeSubBoard : tgt.data.playedBoard;
+              if (getNeighborSubBoards(refB).includes(bIdx) && mark === null) {
+                clickable = true;
+                targetHighlight = true;
+              }
+            }
+          } else {
+            clickable = isCellPlayableNormal(bIdx, cIdx);
+          }
+
+          const cellClasses = ['cell-btn'];
+          if (mark === 'X') cellClasses.push('mark-x');
+          if (mark === 'O') cellClasses.push('mark-o');
+          if (targetHighlight) cellClasses.push('selectable-target');
+          if (hasSecretTrap) cellClasses.push('secret-trap');
+          if (hasRose) cellClasses.push('rose-charge');
+
+          return `
+            <button
+              type="button"
+              class="${cellClasses.join(' ')}"
+              data-cell="${bIdx}:${cIdx}"
+              ${clickable ? '' : 'disabled'}
+              aria-label="Tabuleiro ${SUB_BOARD_NAMES[bIdx]}, casa ${cIdx + 1}${mark ? ', marcado ' + mark : ', vazia'}"
+            >${mark || ''}</button>
+          `;
+        }).join('');
+
+        return `
+          <div class="${classes.join(' ')}" data-subboard="${bIdx}">
+            ${badges.length ? `<div class="sub-board-badges">${badges.join('')}</div>` : ''}
+            ${owner ? `<div class="sub-board-overlay ${owner.toLowerCase()}"><span>${owner}</span></div>` : ''}
+            ${selectOverlayBtn}
+            ${cellHtml}
+          </div>
+        `;
+      };
+
+      return `
+        ${renderTopBar()}
+        <main class="game-shell">
+          <aside class="side-col">
+            <section class="panel">
+              <div class="panel-title">
+                <span>Placar e Guardiões</span>
+                <span class="tabular" style="font-size:12px;">${pub.mode === 'online' ? 'Online' : 'Local'}</span>
+              </div>
+              <div class="player-cards">
+                ${renderPlayerCard('X')}
+                ${renderPlayerCard('O')}
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-title">
+                <span>Habilidades · ${myGuardian.name}</span>
+                <span style="font-size:11.5px; color:var(--text-muted);">1/turno</span>
+              </div>
+              <div class="abilities-list">
+                ${renderAbilities()}
+              </div>
+            </section>
+          </aside>
+
+          <section class="board-stage">
+            ${renderTurnBanner()}
+            ${renderTargetingBanner()}
+            <div class="macro-grid" role="grid" aria-label="Tabuleiro Supremo 9 por 9">
+              ${Array.from({ length: 9 }, (_, b) => renderSubBoard(b)).join('')}
+            </div>
+          </section>
+
+          <aside class="side-col">
+            <section class="panel">
+              <div class="panel-title"><span>Painel Privado e Efeitos</span></div>
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                ${renderSecretBox()}
+                ${renderTrainBox('X')}
+                ${renderTrainBox('O')}
+              </div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-title">
+                <span>Registro da Partida</span>
+                <span class="tabular" style="font-size:11.5px;">${pub.logs.length}</span>
+              </div>
+              <div class="log-list" aria-live="polite">
+                ${pub.logs.map(l => `
+                  <div class="log-entry ${l.type === 'important' ? 'important' : ''}">
+                    <span class="log-turn">T${l.turn}</span>${escapeHtml(l.text)}
+                  </div>
+                `).join('')}
+              </div>
+            </section>
+          </aside>
+        </main>
+      `;
+    }
+
+    function renderPrivacyScreen() {
+      const ctx = appState.privacyContext;
+      return `
+        <div class="overlay-backdrop" role="dialog" aria-modal="true" aria-labelledby="privacy-title">
+          <div class="modal-card privacy-card">
+            <span class="mark-dot ${ctx.nextPlayer.toLowerCase()}" style="width:44px; height:44px; font-size:22px;">${ctx.nextPlayer}</span>
+            <h2 id="privacy-title">${escapeHtml(ctx.title)}</h2>
+            <p style="color:var(--text-secondary); max-width:42ch;">${escapeHtml(ctx.subtitle)}</p>
+            <button type="button" class="btn btn-primary" id="btn-reveal-turn" style="min-width:220px;">
+              Revelar Meu Turno
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderModals() {
+      const m = appState.pendingModal;
+      const pub = appState.pub;
+
+      if (appState.screen === 'gameover' && pub) {
+        const title = pub.winner === 'draw' ? 'Empate na Partida!' : `${playerLabel(pub.winner)} Venceu!`;
+        const subtitle = pub.winner === 'draw'
+          ? 'Todos os tabuleiros foram decididos sem 3 em linha no tabuleiro grande.'
+          : 'Três tabuleiros conquistados em linha no tabuleiro grande!';
+        return `
+          <div class="overlay-backdrop" role="dialog" aria-modal="true" aria-labelledby="gameover-title">
+            <div class="modal-card" style="text-align:center; align-items:center;">
+              <h2 id="gameover-title">${title}</h2>
+              <p style="color:var(--text-secondary);">${subtitle}</p>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; width:100%;">
+                <div class="player-card">
+                  <div style="font-size:12px; color:var(--text-secondary);">Jogador 1 (X)</div>
+                  <div class="player-pts tabular">${pub.points.X} pts</div>
+                  <div style="font-size:12px;">${pub.boardOwners.filter(o => o === 'X').length} tabuleiros</div>
+                </div>
+                <div class="player-card">
+                  <div style="font-size:12px; color:var(--text-secondary);">Jogador 2 (O)</div>
+                  <div class="player-pts tabular">${pub.points.O} pts</div>
+                  <div style="font-size:12px;">${pub.boardOwners.filter(o => o === 'O').length} tabuleiros</div>
+                </div>
+              </div>
+              <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:6px;">
+                ${pub.mode === 'local' ? `<button type="button" class="btn btn-primary" id="btn-play-again">Jogar Novamente</button>` : ''}
+                <button type="button" class="btn btn-secondary" id="btn-back-menu">Voltar ao Menu</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (!m) return '';
+
+      if (m === 'rules') {
+        return `
+          <div class="overlay-backdrop" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+            <div class="modal-card wide">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h2 id="rules-title">Regras — Jogo da Velha de Destruição</h2>
+                <button type="button" class="btn btn-sm btn-secondary" id="btn-close-modal">Fechar</button>
+              </div>
+              <div class="rules-section">
+                <h3>Base do Jogo (Jogo da Velha Supremo)</h3>
+                <p>São 9 tabuleiros pequenos (3×3) formando um tabuleiro grande (3×3). A casa onde você marca define em qual tabuleiro o adversário joga em seguida. Se esse tabuleiro já estiver decidido (conquistado ou cheio), ele joga em qualquer tabuleiro aberto. Vence quem conquistar 3 tabuleiros em linha no tabuleiro grande.</p>
+              </div>
+              <div class="rules-section">
+                <h3>Pontos e Turnos</h3>
+                <p>Você ganha +1 ponto no início de cada turno seu e +3 pontos por tabuleiro conquistado. Conquistas desfeitas por habilidades voltam a ficar abertas (pontos já ganhos permanecem, e reconquistar dá +3 pts de novo). Cada jogador pode usar até 1 habilidade por turno antes da jogada normal.</p>
+              </div>
+              <div class="rules-section">
+                <h3>Ataques e Proteção</h3>
+                <p>Ataque é qualquer habilidade do adversário que mexa num tabuleiro (jogadas normais não contam). Se houver um Guarda kamikaze no tabuleiro atacado (ou em qualquer um dos dois no Imã/Paradoxo), 1 guarda bloqueia o ataque e morre.</p>
+              </div>
+              <div class="rules-section" style="border-bottom:none;">
+                <h3>Guardiões</h3>
+                ${Object.values(GUARDIANS).map(g => `
+                  <div style="margin-top:6px;">
+                    <strong style="color:var(--text-primary);">${g.name}</strong> (${g.focus}):
+                    <ul style="padding-left:18px; margin-top:4px;">
+                      ${g.abilities.map(a => `<li><strong>${a.name} (${a.cost} pts):</strong> ${a.detail}</li>`).join('')}
+                    </ul>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (m === 'reorg' && pub) {
+        const viewer = getViewerPlayer();
+        const sec = getMySecrets(viewer);
+        const hasFlood = pub.flooded && pub.flooded.owner === viewer;
+        const openBoards = getOpenSubBoards(pub.boardOwners, pub.boards);
+
+        return `
+          <div class="overlay-backdrop" role="dialog" aria-modal="true" aria-labelledby="reorg-title">
+            <div class="modal-card">
+              <h2 id="reorg-title">Reorganizar Habilidades Ativas (5 pts)</h2>
+              <p style="font-size:13.5px; color:var(--text-secondary);">Escolha os novos tabuleiros para suas habilidades ativas:</p>
+              <div style="display:flex; flex-direction:column; gap:10px;">
+                ${sec.guards.map((b, i) => `
+                  <div class="reorg-row">
+                    <label for="reorg-guard-${i}">Guarda kamikaze #${i + 1}</label>
+                    <select id="reorg-guard-${i}" class="reorg-select">
+                      ${SUB_BOARD_NAMES.map((name, idx) => `<option value="${idx}" ${idx === b ? 'selected' : ''}>${name}</option>`).join('')}
+                    </select>
+                  </div>
+                `).join('')}
+                ${hasFlood ? `
+                  <div class="reorg-row">
+                    <label for="reorg-flood">Batalha fluvial (alagamento)</label>
+                    <select id="reorg-flood" class="reorg-select">
+                      ${openBoards.map(idx => `<option value="${idx}" ${idx === pub.flooded.board ? 'selected' : ''}>${SUB_BOARD_NAMES[idx]}</option>`).join('')}
+                    </select>
+                  </div>
+                ` : ''}
+              </div>
+              <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" class="btn btn-secondary" id="btn-cancel-modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btn-confirm-reorg">Confirmar Realocação</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (m === 'coin_choice') {
+        return `
+          <div class="overlay-backdrop" role="dialog" aria-modal="true" aria-labelledby="coin-title">
+            <div class="modal-card" style="text-align:center;">
+              <h2 id="coin-title">Cara ou Coroa</h2>
+              <p style="color:var(--text-secondary); font-size:14px;">Você paga ${appState.targeting.cost} pt(s). Escolha seu lado; quem ganhar leva 2 pontos!</p>
+              <div style="display:flex; gap:12px; justify-content:center; margin-top:6px;">
+                <button type="button" class="btn btn-primary" data-coin-pick="Cara" style="min-width:120px;">Cara</button>
+                <button type="button" class="btn btn-secondary" data-coin-pick="Coroa" style="min-width:120px;">Coroa</button>
+              </div>
+              <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-modal" style="align-self:center;">Cancelar</button>
+            </div>
+          </div>
+        `;
+      }
+
+      if (m === 'coin_result' && appState.coinResultData) {
+        const cr = appState.coinResultData;
+        return `
+          <div class="overlay-backdrop" role="dialog" aria-modal="true" aria-labelledby="coinres-title">
+            <div class="modal-card" style="text-align:center;">
+              <h2 id="coinres-title">Resultado: ${cr.outcome}!</h2>
+              <p style="font-size:15px;">${playerLabel(cr.winner)} ganhou <strong>+2 pontos</strong>!</p>
+              <button type="button" class="btn btn-primary" id="btn-close-modal" style="align-self:center; min-width:140px;">Continuar</button>
+            </div>
+          </div>
+        `;
+      }
+
+      if (m === 'adivinha_setup') {
+        return `
+          <div class="overlay-backdrop" role="dialog" aria-modal="true" aria-labelledby="adv-setup-title">
+            <div class="modal-card">
+              <h2 id="adv-setup-title">Adivinha? — Código Secreto</h2>
+              <p style="color:var(--text-secondary); font-size:13.5px;">
+                Escolha 3 dígitos de 0 a 9 (podem se repetir, ex: 222, 282). O adversário terá 5 tentativas para adivinhar. Se errar as 5, você conquista 1 tabuleiro aberto!
+              </p>
+              <div class="input-row">
+                <label for="input-adivinha-code" style="position:absolute; width:1px; height:1px; overflow:hidden;">Código secreto de 3 dígitos</label>
+                <input type="password" inputmode="numeric" maxlength="3" id="input-adivinha-code" class="text-input" placeholder="3 dígitos (ex: 282)" value="${escapeHtml(appState.adivinhaInput)}" />
+              </div>
+              <div style="display:flex; justify-content:flex-end; gap:10px;">
+                <button type="button" class="btn btn-secondary" id="btn-cancel-modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="btn-submit-adivinha-code">Confirmar Código</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (m === 'adivinha_guess' && pub && pub.adivinha) {
+        const adv = pub.adivinha;
+        const left = 5 - adv.guesses.length;
+        return `
+          <div class="overlay-backdrop" role="dialog" aria-modal="true" aria-labelledby="adv-guess-title">
+            <div class="modal-card">
+              <h2 id="adv-guess-title">Adivinha? — Tente Descobrir</h2>
+              <p style="color:var(--text-secondary); font-size:13.5px;">
+                Descubra o código de 3 dígitos (0-9). Tentativas restantes: <strong class="tabular">${left}</strong>.
+              </p>
+              <div class="guess-history">
+                ${adv.guesses.map(g => `
+                  <div class="guess-row">
+                    ${g.guess.split('').map((digit, i) => `<div class="guess-tile ${g.hints[i]}">${digit}</div>`).join('')}
+                    <div style="font-size:12px; color:var(--text-secondary);">
+                      ${g.hints.map(h => h === 'certo' ? 'Certo' : (h === 'lugar_errado' ? 'Lugar errado' : 'Errado')).join(' · ')}
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+              <div class="input-row">
+                <label for="input-adivinha-guess" style="position:absolute; width:1px; height:1px; overflow:hidden;">Seu palpite de 3 dígitos</label>
+                <input type="text" inputmode="numeric" maxlength="3" id="input-adivinha-guess" class="text-input" placeholder="Digite 3 dígitos" value="${escapeHtml(appState.adivinhaInput)}" />
+                <button type="button" class="btn btn-primary" id="btn-submit-adivinha-guess">Enviar Palpite</button>
+              </div>
+              <div style="font-size:12px; color:var(--text-muted);">
+                Verde = dígito e posição certos · Âmbar = dígito certo no lugar errado · Cinza = errado
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      return '';
+    }
+
+    function render() {
+      const root = document.getElementById('app');
+      let html = '';
+
+      if (appState.screen === 'title') {
+        html = renderTitleScreen();
+      } else if (appState.screen === 'privacy') {
+        html = renderGameScreen() + renderPrivacyScreen();
+      } else {
+        html = renderGameScreen();
+      }
+
+      if (appState.screen !== 'privacy') {
+        html += renderModals();
+      } else if (appState.pendingModal === 'rules') {
+        html += renderModals();
+      }
+
+      if (appState.toast) {
+        html += `<div class="toast-banner" role="status">${escapeHtml(appState.toast)}</div>`;
+      }
+
+      root.innerHTML = html;
+      bindEvents();
+    }
+
+    function bindEvents() {
+      const on = (id, ev, fn) => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener(ev, fn);
+      };
+
+      on('btn-toggle-mute', 'click', () => {
+        SoundFX.muted = !SoundFX.muted;
+        render();
+      });
+
+      on('btn-open-rules', 'click', () => {
+        appState.pendingModal = 'rules';
+        render();
+      });
+
+      on('btn-download-html', 'click', downloadSelfContainedHTML);
+      on('btn-exit-match', 'click', returnToMenu);
+
+      on('tab-mode-local', 'click', () => {
+        cleanupPeer();
+        appState.menuMode = 'local';
+        render();
+      });
+
+      on('tab-mode-online', 'click', () => {
+        appState.menuMode = 'online';
+        render();
+      });
+
+      document.querySelectorAll('[data-pick-guardian]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [p, id] = btn.dataset.pickGuardian.split(':');
+          appState.selectedGuardians[p] = id;
+          render();
+        });
+      });
+
+      document.querySelectorAll('[data-pick-online-guardian]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.pickOnlineGuardian;
+          appState.selectedGuardians.X = id;
+          appState.selectedGuardians.O = id;
+          render();
+        });
+      });
+
+      on('btn-start-local', 'click', () => {
+        startMatch('local', appState.selectedGuardians.X, appState.selectedGuardians.O, false);
+      });
+
+      on('btn-create-room', 'click', createOnlineRoom);
+
+      on('btn-copy-code', 'click', () => {
+        if (navigator.clipboard && appState.roomCode) {
+          navigator.clipboard.writeText(appState.roomCode).then(() => showToast('Código copiado!')).catch(() => {});
+        }
+      });
+
+      on('btn-join-room', 'click', () => {
+        const inp = document.getElementById('input-room-code');
+        joinOnlineRoom(inp ? inp.value : '');
+      });
+
+      on('btn-reveal-turn', 'click', () => {
+        const ctx = appState.privacyContext;
+        appState.privacyContext = null;
+        if (ctx && typeof ctx.onReveal === 'function') {
+          ctx.onReveal();
+        } else {
+          appState.screen = 'playing';
+          setBodyState('playing');
+        }
+        render();
+      });
+
+      document.querySelectorAll('[data-use-ability]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          activateAbility(btn.dataset.useAbility);
+        });
+      });
+
+      on('btn-detonate-dq', 'click', detonateDeathQueen);
+
+      document.querySelectorAll('[data-train-add]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          depositTrainPoints(parseInt(btn.dataset.trainAdd, 10));
+        });
+      });
+
+      on('btn-cancel-targeting', 'click', () => {
+        appState.targeting = null;
+        render();
+      });
+
+      document.querySelectorAll('[data-select-subboard]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          handleSubBoardSelectClick(parseInt(btn.dataset.selectSubboard, 10));
+        });
+      });
+
+      document.querySelectorAll('[data-cell]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const [b, c] = btn.dataset.cell.split(':').map(Number);
+          handleCellClick(b, c);
+        });
+      });
+
+      on('btn-close-modal', 'click', () => {
+        appState.pendingModal = null;
+        appState.coinResultData = null;
+        render();
+      });
+
+      on('btn-cancel-modal', 'click', () => {
+        appState.pendingModal = null;
+        appState.targeting = null;
+        appState.adivinhaInput = '';
+        render();
+      });
+
+      on('btn-confirm-reorg', 'click', confirmReorganizar);
+
+      document.querySelectorAll('[data-coin-pick]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          playCoinFlip(btn.dataset.coinPick);
+        });
+      });
+
+      const advCodeInp = document.getElementById('input-adivinha-code');
+      if (advCodeInp) {
+        advCodeInp.addEventListener('input', (e) => {
+          appState.adivinhaInput = e.target.value.replace(/\D/g, '').slice(0, 3);
+          e.target.value = appState.adivinhaInput;
+        });
+        advCodeInp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') submitAdivinhaCode();
+        });
+      }
+      on('btn-submit-adivinha-code', 'click', submitAdivinhaCode);
+
+      const advGuessInp = document.getElementById('input-adivinha-guess');
+      if (advGuessInp) {
+        advGuessInp.addEventListener('input', (e) => {
+          appState.adivinhaInput = e.target.value.replace(/\D/g, '').slice(0, 3);
+          e.target.value = appState.adivinhaInput;
+        });
+        advGuessInp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') submitAdivinhaGuess();
+        });
+      }
+      on('btn-submit-adivinha-guess', 'click', submitAdivinhaGuess);
+
+      on('btn-play-again', 'click', () => {
+        startMatch('local', appState.pub.guardians.X, appState.pub.guardians.O, false);
+      });
+
+      on('btn-back-menu', 'click', returnToMenu);
+    }
+
+    // Atalho Enter/Space no menu inicial (ultra-mode) e suporte a ?autostart=1
+    window.addEventListener('keydown', (e) => {
+      if (appState.screen === 'title' && !appState.pendingModal && appState.menuMode === 'local') {
+        if ((e.key === 'Enter' || e.key === ' ') && document.activeElement === document.body) {
+          e.preventDefault();
+          startMatch('local', appState.selectedGuardians.X, appState.selectedGuardians.O, false);
+        }
+      }
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('autostart') === '1') {
+      startMatch('local', 'protetor', 'destruidor', true);
+    } else {
+      render();
+    }
+  })();
+  </script>
+
+
+</body></html>
